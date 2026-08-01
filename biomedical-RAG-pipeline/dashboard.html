@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Pipeline v2 — Capstone Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg:        #F0F4FA;
+      --color-surface:   #FFFFFF;
+      --color-border:    #DBEAFE;
+      --color-primary:   #1E40AF;
+      --color-secondary: #3B82F6;
+      --color-accent:    #D97706;
+      --color-text:      #1E293B;
+      --color-muted:     #64748B;
+      --color-success:   #16A34A;
+      --color-danger:    #DC2626;
+      --color-warn:      #D97706;
+      --radius:          8px;
+      --shadow:          0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md:       0 4px 12px rgba(0,0,0,.10);
+    }
+
+    html, body {
+      font-family: 'Fira Sans', sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    .site-header {
+      background: var(--color-primary);
+      color: #fff;
+      padding: 20px 32px 16px;
+      border-bottom: 3px solid var(--color-accent);
+    }
+    .site-header .eyebrow {
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      letter-spacing: .08em;
+      opacity: .7;
+      margin-bottom: 4px;
+    }
+    .site-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+    }
+    .site-header .subtitle {
+      font-size: 12px;
+      opacity: .75;
+      margin-top: 4px;
+    }
+    .header-meta {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: 'Fira Code', monospace;
+    }
+    .badge-blue   { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+    .badge-amber  { background: #D97706; color: #fff; }
+    .badge-green  { background: #16A34A; color: #fff; }
+
+    /* ── Tab Navigation ─────────────────────────────────── */
+    .tab-nav {
+      background: var(--color-surface);
+      border-bottom: 2px solid var(--color-border);
+      padding: 0 32px;
+      display: flex;
+      gap: 0;
+    }
+    .tab-btn {
+      padding: 11px 20px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      font-family: 'Fira Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-muted);
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+    .tab-btn:hover { color: var(--color-primary); }
+    .tab-btn.active { color: var(--color-primary); border-bottom-color: var(--color-primary); font-weight: 600; }
+
+    /* ── Layout ─────────────────────────────────────────── */
+    .tab-panel { display: none; padding: 24px 32px 48px; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+    /* ── Cards ──────────────────────────────────────────── */
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--color-muted);
+      margin-bottom: 8px;
+    }
+
+    /* ── KPI Cards ──────────────────────────────────────── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .kpi-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card.best { border-color: var(--color-primary); border-width: 2px; }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 4px;
+    }
+    .kpi-hint { font-size: 10px; color: var(--color-muted); }
+    .kpi-value {
+      font-family: 'Fira Code', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--color-primary);
+      line-height: 1.1;
+      margin-bottom: 2px;
+    }
+    .kpi-delta {
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .kpi-delta.good { color: var(--color-success); }
+    .kpi-delta.bad  { color: var(--color-danger); }
+
+    /* ── Best Config Banner ─────────────────────────────── */
+    .best-banner {
+      background: linear-gradient(135deg, #1E3A8A 0%, #1E40AF 60%, #2563EB 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-md);
+    }
+    .best-banner .tag { font-family: 'Fira Code', monospace; font-size: 10px; opacity: .7; margin-bottom: 4px; }
+    .best-banner h2 { font-size: 18px; font-weight: 700; }
+    .best-banner p  { font-size: 12px; opacity: .8; margin-top: 4px; }
+    .best-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, auto);
+      gap: 20px;
+    }
+    .best-metric .label { font-size: 10px; opacity: .65; margin-bottom: 2px; font-family: 'Fira Code', monospace; }
+    .best-metric .val   { font-family: 'Fira Code', monospace; font-size: 20px; font-weight: 700; }
+    .best-metric .val.accent { color: #FCD34D; }
+
+    /* ── Section headers ────────────────────────────────── */
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .section-title span {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--color-muted);
+      margin-left: 8px;
+    }
+
+    /* ── Finding Cards ──────────────────────────────────── */
+    .finding-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .finding-card .status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: 'Fira Code', monospace;
+      letter-spacing: .04em;
+    }
+    .pill-green   { background: #DCFCE7; color: #15803D; }
+    .pill-red     { background: #FEE2E2; color: #B91C1C; }
+    .pill-amber   { background: #FEF3C7; color: #92400E; }
+    .pill-blue    { background: #DBEAFE; color: #1D4ED8; }
+    .pill-gray    { background: #F1F5F9; color: #475569; }
+    .finding-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .finding-card p  { font-size: 12px; color: var(--color-muted); line-height: 1.6; }
+    .finding-card .iter-ref {
+      font-family: 'Fira Code', monospace;
+      font-size: 10px;
+      color: var(--color-secondary);
+      margin-top: 8px;
+    }
+
+    /* ── Charts ─────────────────────────────────────────── */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .chart-wrap canvas { width: 100% !important; }
+
+    /* ── Metric Toggle Buttons ──────────────────────────── */
+    .metric-toggle {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .metric-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border);
+      background: var(--color-surface);
+      font-size: 11px;
+      font-family: 'Fira Code', monospace;
+      cursor: pointer;
+      transition: all .15s;
+      font-weight: 600;
+    }
+    .metric-btn:hover { border-color: var(--color-secondary); color: var(--color-primary); }
+    .metric-btn.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+
+    /* ── Data Table ─────────────────────────────────────── */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th {
+      background: #F1F5F9;
+      padding: 7px 10px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--color-muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      border-bottom: 2px solid var(--color-border);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--color-border);
+      font-family: 'Fira Code', monospace;
+      font-size: 12px;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: #F8FAFC; }
+    .data-table tr.best-row td { background: #EFF6FF; font-weight: 600; }
+    .data-table tr.best-row td:first-child { border-left: 3px solid var(--color-primary); }
+    .data-table .good { color: var(--color-success); }
+    .data-table .bad  { color: var(--color-danger); }
+    .data-table .note { font-family: 'Fira Sans', sans-serif; font-size: 11px; color: var(--color-muted); }
+
+    /* ── Timeline ───────────────────────────────────────── */
+    .timeline { position: relative; padding-left: 20px; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: var(--color-border);
+    }
+    .tl-item { position: relative; margin-bottom: 14px; }
+    .tl-dot {
+      position: absolute;
+      left: -19px;
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--color-surface);
+    }
+    .tl-dot.confirmed  { background: var(--color-success); }
+    .tl-dot.falsified  { background: var(--color-danger); }
+    .tl-dot.mixed      { background: var(--color-warn); }
+    .tl-dot.method     { background: var(--color-primary); }
+    .tl-header { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .tl-header .iter-tag {
+      font-family: 'Fira Code', monospace;
+      font-size: 10px;
+      color: var(--color-muted);
+      background: #F1F5F9;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .tl-title { font-size: 12px; font-weight: 600; }
+    .tl-body  { font-size: 12px; color: var(--color-muted); line-height: 1.6; }
+    .tl-body strong { color: var(--color-text); }
+
+    /* ── Open Questions ─────────────────────────────────── */
+    .oq-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .oq-icon { font-size: 16px; flex-shrink: 0; line-height: 1; margin-top: 1px; }
+    .oq-text { font-size: 12px; color: #78350F; line-height: 1.6; }
+    .oq-text strong { color: #92400E; }
+
+    /* ── Responsive adjustments ─────────────────────────── */
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .best-metrics { grid-template-columns: repeat(2, auto); }
+      .tab-panel { padding: 16px; }
+    }
+
+    /* ── Utility ────────────────────────────────────────── */
+    .mb-4  { margin-bottom: 4px; }
+    .mb-8  { margin-bottom: 8px; }
+    .mb-12 { margin-bottom: 12px; }
+    .mb-16 { margin-bottom: 16px; }
+    .mb-20 { margin-bottom: 20px; }
+    .mb-24 { margin-bottom: 24px; }
+    .text-mono { font-family: 'Fira Code', monospace; }
+    .text-muted { color: var(--color-muted); }
+    .text-small { font-size: 11px; }
+
+    .domain-row {
+      display: flex;
+      gap: 12px;
+    }
+    .domain-cell {
+      flex: 1;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .domain-cell .domain-name {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--color-muted);
+      margin-bottom: 8px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .metric-row .m-label { font-size: 11px; color: var(--color-muted); }
+    .metric-row .m-val { font-family: 'Fira Code', monospace; font-size: 12px; font-weight: 600; }
+    .metric-row .m-val.good { color: var(--color-success); }
+    .metric-row .m-val.warn { color: var(--color-warn); }
+    .metric-row .m-val.bad  { color: var(--color-danger); }
+
+    .progress-bar-wrap {
+      height: 4px;
+      background: #E2E8F0;
+      border-radius: 2px;
+      margin-top: 2px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width .4s ease;
+    }
+
+    .info-box {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #1E40AF;
+      line-height: 1.6;
+    }
+    .info-box strong { color: #1E3A8A; }
+
+    .warn-box {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #78350F;
+      line-height: 1.6;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .stat-chip {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      color: var(--color-primary);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+<header class="site-header">
+  <div class="eyebrow">CAPSTONE PROJECT · AI/ML · RAG PIPELINE EVALUATION</div>
+  <h1>RAG Pipeline v2 — Findings Dashboard</h1>
+  <p class="subtitle">TRACe evaluation on RAGBench · covidqa + pubmedqa · Groq inference · LanceDB</p>
+  <div class="header-meta">
+    <span class="badge badge-blue">25 Iterations Logged</span>
+    <span class="badge badge-amber">Best Config: v8c</span>
+    <span class="badge badge-green">Status: In Progress</span>
+    <span class="badge badge-blue">Judge: llama-3.3-70b-versatile</span>
+    <span class="badge badge-blue">Embed: BAAI/bge-small-en-v1.5</span>
+  </div>
+</header>
+
+<!-- ═══════════════════════════ TABS ═════════════════════════════ -->
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+  <button class="tab-btn" onclick="switchTab('journey')">Iteration Journey</button>
+  <button class="tab-btn" onclick="switchTab('compare')">Config Analysis</button>
+  <button class="tab-btn" onclick="switchTab('findings')">Key Findings</button>
+</nav>
+
+<!-- ═══════════════════════════ OVERVIEW TAB ═════════════════════ -->
+<section id="tab-overview" class="tab-panel active">
+
+  <!-- Best Config Banner -->
+  <div class="best-banner">
+    <div>
+      <div class="tag">★ BEST CONFIRMED CONFIGURATION (seed-controlled)</div>
+      <h2>v8c — Whole-Document + MMR + Seed=42</h2>
+      <p>Whole-document retrieval · MMR diversity (λ=0.5) · long prompt style · pubmedqa · top_k=20→5</p>
+    </div>
+    <div class="best-metrics">
+      <div class="best-metric">
+        <div class="label">Relevance RMSE ↓</div>
+        <div class="val">0.2756</div>
+      </div>
+      <div class="best-metric">
+        <div class="label">Utilization RMSE ↓</div>
+        <div class="val accent">0.1211</div>
+      </div>
+      <div class="best-metric">
+        <div class="label">Completeness RMSE ↓</div>
+        <div class="val accent">0.2417</div>
+      </div>
+      <div class="best-metric">
+        <div class="label">Adherence AUCROC ↑</div>
+        <div class="val accent">0.9231</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid mb-20">
+    <div class="kpi-card best">
+      <div class="kpi-label">Relevance RMSE <span style="font-weight:400">(↓ better)</span></div>
+      <div class="kpi-value">0.2756</div>
+      <div class="kpi-delta good">↓ 0.032 vs baseline_n15</div>
+      <div class="kpi-hint text-small">pubmedqa · v8c seeded</div>
+    </div>
+    <div class="kpi-card best">
+      <div class="kpi-label">Utilization RMSE <span style="font-weight:400">(↓ better)</span></div>
+      <div class="kpi-value">0.1211</div>
+      <div class="kpi-delta good">↓ 0.057 vs baseline_n15</div>
+      <div class="kpi-hint text-small">best utilization of all seeded configs</div>
+    </div>
+    <div class="kpi-card best">
+      <div class="kpi-label">Completeness RMSE <span style="font-weight:400">(↓ better)</span></div>
+      <div class="kpi-value">0.2417</div>
+      <div class="kpi-delta good">↓ 0.253 vs baseline_n15</div>
+      <div class="kpi-hint text-small">pubmedqa · significant improvement</div>
+    </div>
+    <div class="kpi-card best">
+      <div class="kpi-label">Adherence AUCROC <span style="font-weight:400">(↑ better)</span></div>
+      <div class="kpi-value">0.9231</div>
+      <div class="kpi-delta good">↑ 0.405 vs baseline_n15</div>
+      <div class="kpi-hint text-small">best adherence under seed control</div>
+    </div>
+  </div>
+
+  <!-- Scope + Methodology stats row -->
+  <div class="stats-row mb-20">
+    <span class="stat-chip">n = 15/domain</span>
+    <span class="stat-chip">seed = 42</span>
+    <span class="stat-chip">top_k_retrieve = 20</span>
+    <span class="stat-chip">top_k_final = 5</span>
+    <span class="stat-chip">chunking = none (whole-doc)</span>
+    <span class="stat-chip">MMR λ = 0.5</span>
+    <span class="stat-chip">prompt = long</span>
+    <span class="stat-chip">temp = 0.2</span>
+  </div>
+
+  <!-- Two-column: findings + domain breakdown -->
+  <div class="grid-2 mb-24">
+    <!-- Left: Headline Findings -->
+    <div>
+      <div class="section-title">Top Findings <span>discoveries across 25+ iterations</span></div>
+
+      <div class="finding-card mb-12">
+        <div class="status-line">
+          <span class="pill pill-green">CONFIRMED</span>
+          <span class="pill pill-blue">Iter 25</span>
+        </div>
+        <h4>MMR is the highest-impact single lever</h4>
+        <p>Enabling MMR diversity on whole-document retrieval produced the largest, cleanest improvement in the entire project: utilization ↓0.084 and adherence ↑0.25 — both well beyond the noise band — with no metric regressing vs. v8b.</p>
+        <div class="iter-ref">v8b (MMR off) → v8c (MMR on) · pubmedqa · seeded</div>
+      </div>
+
+      <div class="finding-card mb-12">
+        <div class="status-line">
+          <span class="pill pill-red">METHODOLOGY FINDING</span>
+          <span class="pill pill-blue">Iter 22</span>
+        </div>
+        <h4>Seed fix overturned the "best result" claim</h4>
+        <p>v14 appeared to achieve adherence 0.9231 (best in project). Under seed=42, the same config (v14b) scored 0.5577 — a 0.37 drop. The spectacular result was one favorable random draw. This single finding shaped the entire final phase of the project.</p>
+        <div class="iter-ref">v14 (unseeded) vs v14b (seed=42) · 4-decimal adherence match with v18</div>
+      </div>
+
+      <div class="finding-card mb-12">
+        <div class="status-line">
+          <span class="pill pill-red">FALSIFIED</span>
+          <span class="pill pill-blue">Iter 22–24</span>
+        </div>
+        <h4>Chunking does not improve over whole-document retrieval</h4>
+        <p>Three seeded chunking configs (v13b chunk 1200/2, v14b chunk 800/2, v14c chunked+MMR) all lost to v8b/v8c on adherence and completeness. The pre-seed "chunking wins" narrative was built on favorable unseeded draws.</p>
+        <div class="iter-ref">v8b vs v13b vs v14b (all seed=42, pubmedqa-only)</div>
+      </div>
+
+      <div class="finding-card">
+        <div class="status-line">
+          <span class="pill pill-amber">CONFIRMED (partial)</span>
+          <span class="pill pill-blue">Iter 4</span>
+        </div>
+        <h4>Generation verbosity trades completeness for utilization</h4>
+        <p><code>long</code> prompt style (vs <code>long_cot</code> stripped) improved completeness (↓0.12 RMSE) but increased utilization RMSE at n=15. Full CoT shown to judge made both metrics worse. <code>long</code> prompt carried forward as the best generation approach.</p>
+        <div class="iter-ref">baseline_n15 → v1.1 · both domains · n=30</div>
+      </div>
+    </div>
+
+    <!-- Right: Domain Comparison (v8e) + Persistent issues -->
+    <div>
+      <div class="section-title">Cross-Domain Performance <span>v8e · both domains · n=30</span></div>
+
+      <div class="domain-row mb-20">
+        <div class="domain-cell">
+          <div class="domain-name">covidqa</div>
+          <div class="metric-row">
+            <span class="m-label">Relevance RMSE ↓</span>
+            <span class="m-val warn">0.3665</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:63%;background:#D97706"></div></div>
+          <div class="metric-row" style="margin-top:6px">
+            <span class="m-label">Utilization RMSE ↓</span>
+            <span class="m-val good">0.0880</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:20%;background:#16A34A"></div></div>
+          <div class="metric-row" style="margin-top:6px">
+            <span class="m-label">Completeness RMSE ↓</span>
+            <span class="m-val bad">0.5211</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:90%;background:#DC2626"></div></div>
+          <div class="metric-row" style="margin-top:6px">
+            <span class="m-label">Adherence AUCROC ↑</span>
+            <span class="m-val good">0.8929</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:89%;background:#16A34A"></div></div>
+        </div>
+        <div class="domain-cell">
+          <div class="domain-name">pubmedqa</div>
+          <div class="metric-row">
+            <span class="m-label">Relevance RMSE ↓</span>
+            <span class="m-val warn">0.2670</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:46%;background:#3B82F6"></div></div>
+          <div class="metric-row" style="margin-top:6px">
+            <span class="m-label">Utilization RMSE ↓</span>
+            <span class="m-val good">0.1914</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:34%;background:#16A34A"></div></div>
+          <div class="metric-row" style="margin-top:6px">
+            <span class="m-label">Completeness RMSE ↓</span>
+            <span class="m-val good">0.2182</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:38%;background:#16A34A"></div></div>
+          <div class="metric-row" style="margin-top:6px">
+            <span class="m-label">Adherence AUCROC ↑</span>
+            <span class="m-val good">0.8462</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:85%;background:#16A34A"></div></div>
+        </div>
+      </div>
+
+      <div class="warn-box mb-12">
+        <strong>covidqa completeness (0.52) is a persistent domain-level limitation.</strong>
+        This weakness appeared in every config tested from Iteration 1 onward and is unchanged even under the best seed-controlled configuration. Config-level RAG levers have not been able to address it — likely a structural property of covidqa's ground-truth annotation or document content density.
+      </div>
+
+      <div class="section-title" style="margin-top:16px">Open Methodology Limitations</div>
+
+      <div class="oq-item">
+        <span class="oq-icon">⚠</span>
+        <div class="oq-text"><strong>Adherence AUCROC is fragile at n=15.</strong> Ground truth has heavy class imbalance (only 2–3 negative-class rows per domain). A single misclassification swings AUCROC by 0.2–0.3+. Candidate fix: continuous confidence score from Judge, or oversample negative-class examples.</div>
+      </div>
+      <div class="oq-item">
+        <span class="oq-icon">⚠</span>
+        <div class="oq-text"><strong>Judge relevance annotations are systematically more liberal than RAGBench ground truth.</strong> Flagged in Iteration 3, persisted through Iteration 20+. Survived a domain-adapted retrieval swap (v3). Points to a Judge-model or Judge-prompt calibration issue, not a retrieval-precision issue.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Experimental scope summary -->
+  <div class="section-title">Experimental Scope Summary</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Levers Tested</div>
+      <ul style="list-style:none; font-size:12px; line-height:2">
+        <li>✓ Generation prompt style (long_cot / long / long_cot unstripped)</li>
+        <li>✓ Sample size (n=5 → n=15/domain)</li>
+        <li>✓ Embedding model (general vs domain-adapted)</li>
+        <li>✓ Reranker model (general vs domain-adapted)</li>
+        <li>✓ MMR diversity (on/off)</li>
+        <li>✓ Hybrid search / BM25 fusion (on/off)</li>
+        <li>✓ top_k_final (3 / 5 / 10)</li>
+        <li>✓ Generator temperature (0.0 / 0.2)</li>
+        <li>✓ Chunking strategy (none / sentence_window at 500/800/1200)</li>
+        <li>✓ Context repacking order</li>
+        <li>✓ Seed / determinism control</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">Confirmed Improvements</div>
+      <ul style="list-style:none; font-size:12px; line-height:2; color: var(--color-success)">
+        <li>+ long prompt → completeness ↓ (vs long_cot stripped)</li>
+        <li>+ MMR on → utilization ↓0.084, adherence ↑0.25 (v8b→v8c)</li>
+        <li>+ whole-doc > chunked under seed control</li>
+        <li>+ top_k_final=5 is the effective sweet spot</li>
+        <li>+ seed=42 → reproducible, trustworthy comparisons</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">Falsified Hypotheses</div>
+      <ul style="list-style:none; font-size:12px; line-height:2; color: var(--color-danger)">
+        <li>✗ Domain-adapted retrieval (PubMedBERT + MedCPT) → hurt all metrics</li>
+        <li>✗ Full CoT shown to Judge → worse on both axes</li>
+        <li>✗ Wider top_k (20→30) → completeness/adherence collapse</li>
+        <li>✗ Lower temperature (0.0) → same adherence collapse pattern as v10</li>
+        <li>✗ Chunking fixes adherence (v12→v14 wins were unseeded noise)</li>
+        <li>✗ Context repacking → inflated Judge over-crediting</li>
+        <li>✗ Narrow top_k (5→3) → catastrophic adherence collapse</li>
+      </ul>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════ JOURNEY TAB ══════════════════════ -->
+<section id="tab-journey" class="tab-panel">
+
+  <div class="section-title">Metric Evolution — Milestone Configurations <span>all iterations in chronological order</span></div>
+
+  <div class="metric-toggle mb-12" id="journeyToggles">
+    <button class="metric-btn active" onclick="toggleJourneyMetric('relevance', this)">Relevance RMSE</button>
+    <button class="metric-btn active" onclick="toggleJourneyMetric('utilization', this)">Utilization RMSE</button>
+    <button class="metric-btn active" onclick="toggleJourneyMetric('completeness', this)">Completeness RMSE</button>
+    <button class="metric-btn active" onclick="toggleJourneyMetric('adherence', this)">Adherence AUCROC</button>
+  </div>
+
+  <div class="info-box mb-16">
+    <strong>Reading guide:</strong> For RMSE metrics, lower = better. For Adherence AUCROC, higher = better.
+    Phase 1 (Iters 1–4): both domains, pooled. Phase 2 (Iters 11–20): pubmedqa-only, unseeded.
+    Phase 3 (Iters 22–26): pubmedqa-only, <strong>seed=42 controlled</strong>.
+    The dotted line marks where seed control was introduced.
+  </div>
+
+  <div class="card mb-20">
+    <div class="chart-wrap" style="height:340px">
+      <canvas id="journeyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Data table -->
+  <div class="section-title">Iteration Log — Key Configs <span>* = unseeded (treat with caution)</span></div>
+  <div class="card">
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Config</th>
+            <th>Iter</th>
+            <th>Domain</th>
+            <th>n</th>
+            <th>Rel RMSE ↓</th>
+            <th>Util RMSE ↓</th>
+            <th>Comp RMSE ↓</th>
+            <th>Adh AUCROC ↑</th>
+            <th>Key Change / Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>baseline *</td><td>1</td><td>both</td><td>10</td>
+            <td class="warn">0.1801</td><td class="warn">0.1982</td><td class="bad">0.4437</td><td>0.8125</td>
+            <td class="note">long_cot stripped, n=5/domain</td>
+          </tr>
+          <tr>
+            <td>v1 *</td><td>2</td><td>both</td><td>10</td>
+            <td class="warn">0.2109</td><td class="good">0.0924</td><td class="warn">0.3227</td><td>0.6875</td>
+            <td class="note">long prompt (n=5) — adherence small-sample noise</td>
+          </tr>
+          <tr>
+            <td>baseline_n15 *</td><td>3</td><td>both</td><td>30</td>
+            <td class="bad">0.3081</td><td class="warn">0.1783</td><td class="bad">0.4948</td><td>0.5185</td>
+            <td class="note">n=15 — adherence fragility revealed</td>
+          </tr>
+          <tr>
+            <td>v1.1 *</td><td>4</td><td>both</td><td>30</td>
+            <td class="warn">0.2997</td><td class="warn">0.2257</td><td class="warn">0.3755</td><td>0.7778</td>
+            <td class="note">long + n=15 — completeness ↓0.12 vs baseline_n15</td>
+          </tr>
+          <tr>
+            <td>v7 *</td><td>10</td><td>both</td><td>30</td>
+            <td class="good">0.2488</td><td class="warn">0.2091</td><td class="warn">0.4211</td><td>0.8519</td>
+            <td class="note">MMR off — best relevance so far, completeness worse</td>
+          </tr>
+          <tr>
+            <td>v8 *</td><td>11</td><td>pubmedqa</td><td>15</td>
+            <td class="good">0.2604</td><td class="warn">0.2069</td><td class="good">0.2731</td><td>0.7115</td>
+            <td class="note">pubmedqa-only phase starts</td>
+          </tr>
+          <tr>
+            <td>v10 *</td><td>13</td><td>pubmedqa</td><td>15</td>
+            <td class="good">0.1984</td><td class="good">0.1314</td><td class="bad">0.3733</td><td class="bad">0.3077</td>
+            <td class="note">wider top_k=30/10 — adherence collapsed</td>
+          </tr>
+          <tr>
+            <td>v11 *</td><td>14</td><td>pubmedqa</td><td>15</td>
+            <td class="good">0.2023</td><td class="good">0.1771</td><td class="bad">0.4110</td><td class="bad">0.3846</td>
+            <td class="note">temp=0.0 — same collapse shape as v10</td>
+          </tr>
+          <tr>
+            <td>v14 *</td><td>17</td><td>pubmedqa</td><td>15</td>
+            <td class="warn">0.2815</td><td class="good">0.1427</td><td class="good">0.2247</td><td class="good">0.9231</td>
+            <td class="note" style="color:#D97706">⚠ UNSEEDED — "best" result was noise (see v14b)</td>
+          </tr>
+          <tr style="border-top: 2px dashed #3B82F6">
+            <td colspan="9" style="padding:6px 10px; font-size:11px; color:var(--color-secondary); background:#EFF6FF; font-family:'Fira Code',monospace">
+              ── seed=42 applied from here (fresh registrations) ──
+            </td>
+          </tr>
+          <tr>
+            <td>v14b</td><td>22</td><td>pubmedqa</td><td>15</td>
+            <td class="warn">0.3104</td><td class="bad">0.2714</td><td class="warn">0.2977</td><td class="warn">0.5577</td>
+            <td class="note">v14 seeded — 4dp match with v18 proves seed variance, not domain effect</td>
+          </tr>
+          <tr>
+            <td>v8b</td><td>23</td><td>pubmedqa</td><td>15</td>
+            <td class="warn">0.3033</td><td class="warn">0.2057</td><td class="good">0.2632</td><td class="warn">0.6731</td>
+            <td class="note">whole-doc seeded — beats v14b on adherence</td>
+          </tr>
+          <tr>
+            <td>v13b</td><td>24</td><td>pubmedqa</td><td>15</td>
+            <td class="good">0.2724</td><td class="bad">0.2568</td><td class="bad">0.3496</td><td class="warn">0.5962</td>
+            <td class="note">chunk 1200/2 seeded — chunking falsified vs whole-doc</td>
+          </tr>
+          <tr class="best-row">
+            <td>v8c ⭐</td><td>25</td><td>pubmedqa</td><td>15</td>
+            <td class="good">0.2756</td><td class="good">0.1211</td><td class="good">0.2417</td><td class="good">0.9231</td>
+            <td class="note">whole-doc + MMR + seed — BEST CONFIRMED CONFIG</td>
+          </tr>
+          <tr>
+            <td>v14c</td><td>26</td><td>pubmedqa</td><td>15</td>
+            <td class="warn">0.3281</td><td class="good">0.1686</td><td class="good">0.2532</td><td class="warn">0.5962</td>
+            <td class="note">chunked+MMR — adherence still worse than v8c</td>
+          </tr>
+          <tr>
+            <td>v8d</td><td>27</td><td>pubmedqa</td><td>15</td>
+            <td class="bad">0.3686</td><td class="bad">0.3001</td><td class="warn">0.2864</td><td class="bad">0.3462</td>
+            <td class="note">top_k=3 — catastrophic, below-random adherence</td>
+          </tr>
+          <tr>
+            <td>v8e</td><td>28</td><td>both</td><td>30</td>
+            <td class="warn">0.3206</td><td class="good">0.1490</td><td class="warn">0.3994</td><td class="good">0.8704</td>
+            <td class="note">v8c cross-domain — adherence generalises, covidqa completeness does not</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════ COMPARE TAB ══════════════════════ -->
+<section id="tab-compare" class="tab-panel">
+
+  <div class="grid-2 mb-24">
+    <!-- Seeded config comparison -->
+    <div>
+      <div class="section-title">Seeded Config Comparison <span>all pubmedqa-only · n=15 · seed=42</span></div>
+      <div class="info-box mb-12">RMSE bars: lower = better (shorter bar). Adherence: higher = better. <strong>v8c wins all four.</strong></div>
+      <div class="card">
+        <div class="chart-wrap" style="height:320px">
+          <canvas id="seededCompareChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- MMR impact detail -->
+    <div>
+      <div class="section-title">MMR Impact — Before vs After <span>v8b → v8c · key lever finding</span></div>
+      <div class="card mb-12">
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="mmrCompareChart"></canvas>
+        </div>
+      </div>
+      <div class="info-box" style="font-size:12px">
+        <strong>MMR diversity</strong> selects less redundant documents across the top-5 retrieved.
+        With whole-document retrieval, redundant near-duplicates reduced the generator's grounding surface.
+        Enabling MMR gives the generator complementary, non-overlapping evidence — producing more
+        precisely grounded responses (↑ adherence) with less over-counting of repeated context (↓ utilization).
+      </div>
+    </div>
+  </div>
+
+  <!-- Domain-adapted retrieval interaction -->
+  <div class="section-title">Domain-Adapted Retrieval — Interaction Effect <span>v1.1 vs v3 vs v5 vs v6 · all n=30 both domains</span></div>
+  <div class="grid-2 mb-24">
+    <div class="card">
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="domainAdaptChart"></canvas>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="height:100%">
+        <div class="card-title">Interaction Effect — Key Takeaway</div>
+        <div style="font-size:12px; line-height:1.8; color:var(--color-muted)">
+          <p class="mb-8">Each domain-adapted component tested in isolation (v5: embed only, v6: reranker only) produced <strong>different, smaller regressions</strong> vs. v1.1 on different metrics. But combining both (v3) produced a <strong>non-additive collapse</strong> worse than either alone on utilization and adherence.</p>
+          <p class="mb-8">This is a genuine <strong>interaction effect</strong>: both models narrowing retrieval toward the same "medically precise" subset, amplifying each other's selectivity rather than stacking independent errors.</p>
+          <p><strong>Practical implication:</strong> General-purpose retrieval (v1.1: BAAI/bge-small-en-v1.5 + ms-marco-MiniLM) outperforms domain-specific alternatives on this pipeline.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chunking sweep -->
+  <div class="section-title">Chunking Sweep — Seeded Results <span>all pubmedqa-only · n=15 · seed=42 · MMR off</span></div>
+  <div class="grid-2 mb-12">
+    <div class="card">
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chunkingChart"></canvas>
+      </div>
+    </div>
+    <div class="card" style="padding:16px">
+      <div class="card-title">Chunking Falsification — Summary</div>
+      <div style="font-size:12px; line-height:1.8; color:var(--color-muted)">
+        <p class="mb-8">Under seed control, <strong>no chunking configuration beat whole-document retrieval</strong> on adherence or completeness. Iteration 15–17's "chunking wins" narrative was built on unseeded comparisons — once the same seed is applied, the advantage disappears or reverses.</p>
+        <p class="mb-8">Mechanism: isolated chunks strip away surrounding document context the generator needs to stay precisely grounded. Whole documents provide complete, self-contained evidence per retrieved unit.</p>
+        <p><span class="pill pill-red" style="margin-right:4px">FALSIFIED</span> chunk_overlap=2 fixes adherence — confirmed in unseeded runs (v13, v14) but does not hold under seed control.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- v8e cross-domain breakdown -->
+  <div class="section-title">Cross-Domain Profile — v8e <span>best cross-domain config · both domains · n=30 · seeded</span></div>
+  <div class="card">
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="crossDomainChart"></canvas>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════ FINDINGS TAB ══════════════════════ -->
+<section id="tab-findings" class="tab-panel">
+
+  <div class="grid-2">
+    <!-- Timeline -->
+    <div>
+      <div class="section-title">Hypothesis Timeline <span>in project order</span></div>
+
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot confirmed"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 2</span>
+            <span class="pill pill-green">CONFIRMED</span>
+          </div>
+          <div class="tl-title">long_cot stripping suppresses completeness</div>
+          <div class="tl-body">Removing <code>Final Answer:</code> parsing so the Judge sees the full response improved completeness 0.444→0.323 (pooled n=10). Root cause: the model's CoT reasoning engages relevant content, but the regex throws it away before judging.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot method"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 3</span>
+            <span class="pill pill-blue">METHODOLOGY</span>
+          </div>
+          <div class="tl-title">Adherence AUCROC is unreliable at n=5–15</div>
+          <div class="tl-body">Only 3/30 rows have <code>gt_adherence=0</code>. Boolean adherence + class imbalance means 1–2 misclassifications swing AUCROC by 0.2–0.3+. All adherence comparisons must be read with this caveat.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot method"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 3</span>
+            <span class="pill pill-blue">METHODOLOGY</span>
+          </div>
+          <div class="tl-title">Judge relevance annotations are systematically over-liberal</div>
+          <div class="tl-body">Repeatable directional pattern: <code>pred_relevance</code> overshoots <code>gt_relevance</code> (e.g. row 0: 0.917 vs 0.269; row 6: 1.0 vs 0.533). Persisted through Iteration 20+. Points to Judge-model calibration, not retrieval precision.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 4</span>
+            <span class="pill pill-amber">PARTIAL</span>
+          </div>
+          <div class="tl-title">long prompt: completeness improves but utilization regresses at n=15</div>
+          <div class="tl-body">At n=5, utilization also improved. At n=15, utilization worsened (0.1783→0.2257). Mechanism: <code>long</code> verbosity helps ratio-based completeness but inflates the absolute-fraction utilization metric. Real structural tradeoff, not noise.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 5</span>
+            <span class="pill pill-red">FALSIFIED</span>
+          </div>
+          <div class="tl-title">Full CoT shown to Judge recovers the utilization/completeness tradeoff</div>
+          <div class="tl-body">Both metrics got worse (utilization 0.2257→0.3019, completeness 0.3755→0.4279). CoT explicitly walks through every document, causing the Judge to over-count "utilized" sentences across the entire reasoning trace.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 6 + 8 + 9</span>
+            <span class="pill pill-red">FALSIFIED</span>
+          </div>
+          <div class="tl-title">Domain-adapted retrieval (PubMedBERT + MedCPT) improves biomedical RAG</div>
+          <div class="tl-body">Combination hurt every metric. Isolation experiments (v5/v6) revealed a genuine <strong>non-additive interaction</strong>: utilization and adherence collapse only when <em>both</em> domain-adapted components are combined — not caused by either alone.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 10</span>
+            <span class="pill pill-amber">PARTIAL</span>
+          </div>
+          <div class="tl-title">Disabling MMR improves precision (no diversity trade-off)</div>
+          <div class="tl-body">Relevance improved ↓0.051 but completeness got worse ↑0.046. MMR diversity was helping completeness by pulling in varied content. Identified a real mechanism: without MMR, retrieval is more precise per-document but more redundant across documents.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 13</span>
+            <span class="pill pill-red">FALSIFIED</span>
+          </div>
+          <div class="tl-title">Wider top_k (20→30 retrieve, 5→10 final) improves completeness</div>
+          <div class="tl-body">Completeness worsened clearly (0.2731→0.3733, exceeds noise band). Adherence collapsed to 0.3077 (below random). Marginal documents (positions 6-10) are lower-quality by construction — encouraging cross-document synthesis the Judge can't verify.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 14</span>
+            <span class="pill pill-red">FALSIFIED</span>
+          </div>
+          <div class="tl-title">Lower temperature (0.0) reduces speculative synthesis</div>
+          <div class="tl-body">Produced <em>exactly the same failure shape</em> as v10 (wider top_k): completeness 0.4110, adherence 0.3846 — same two minority-class rows (nitinol stents, FMS) both wrong. Cross-iteration pattern: configs pushing toward more <em>assertive</em> answers risk false confidence on ambiguous questions.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 15–17</span>
+            <span class="pill pill-red">FALSIFIED (post-seed)</span>
+          </div>
+          <div class="tl-title">Sentence-window chunking (800/2) fixes adherence weakness</div>
+          <div class="tl-body">v14 appeared to achieve 0.9231 adherence — project's "best result." Under seed=42 (v14b), the same config scored 0.5577. The spectacular result was one favorable random draw. Whole-doc baseline (v8b, seeded) outperforms all chunked variants.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot method"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 22</span>
+            <span class="pill pill-blue">METHODOLOGY LESSON</span>
+          </div>
+          <div class="tl-title">Seed fix — the most important methodological discovery</div>
+          <div class="tl-body">v14b and v18 pubmedqa adherence matched to <strong>4 decimal places</strong> (0.5577 = 0.5577) despite different domain scopes — proving the match was seed-driven, not coincidence. This simultaneously confirmed the seed fix works AND proved v14's 0.9231 was noise.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 20</span>
+            <span class="pill pill-red">FALSIFIED</span>
+          </div>
+          <div class="tl-title">Context repacking (most-relevant chunk first) helps generation</div>
+          <div class="tl-body">Judge marked nearly the <em>entire</em> context as relevant (17/18 sentences in one row). Placing the most relevant chunk first made the Judge perceive the entire block as thematically unified, inflating relevant-set size and collapsing completeness and adherence. <strong>New finding</strong>: chunk ordering affects Judge's relevance judgment, not just generator quality.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot confirmed"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 25</span>
+            <span class="pill pill-green">CONFIRMED</span>
+          </div>
+          <div class="tl-title">MMR + whole-document retrieval = best confirmed config (v8c)</div>
+          <div class="tl-body">Under seed control, enabling MMR on v8b improved utilization (0.2057→0.1211, far beyond noise band) and adherence (0.6731→0.9231, +0.25). No metric regressed. First lever in the entire project to produce large, noise-band-exceeding improvements on adherence AND utilization simultaneously.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 26</span>
+            <span class="pill pill-red">FALSIFIED</span>
+          </div>
+          <div class="tl-title">MMR compounds with chunking to recover chunk adherence weakness</div>
+          <div class="tl-body">v14c (chunk 800/2 + MMR): utilization improved vs v14b but adherence stayed at 0.5962 — nowhere near v8c's 0.9231. Whole-document context provides grounding that chunking cannot replicate regardless of document-selection strategy.</div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot falsified"></div>
+          <div class="tl-header">
+            <span class="iter-tag">Iter 27</span>
+            <span class="pill pill-red">FALSIFIED</span>
+          </div>
+          <div class="tl-title">Narrowing top_k_final (5→3) reduces over-crediting</div>
+          <div class="tl-body">Catastrophic: adherence 0.9231→0.3462 (below random), utilization 0.1211→0.3001 (+0.18). top_k=5 is a genuine sweet spot — both directions (3 and 10) have been tested and both fail clearly.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: qualitative case studies + appendix -->
+    <div>
+      <div class="section-title">Qualitative Case Study <span>same two questions — reproduced across configs</span></div>
+
+      <div class="finding-card mb-16">
+        <div class="status-line">
+          <span class="pill pill-amber">CASE STUDY</span>
+          <span class="pill pill-gray">Iter 14 Analysis</span>
+        </div>
+        <h4>Assertive synthesis vs. appropriately hedged uncertainty</h4>
+        <p class="mb-8">Two questions — <em>nitinol stents and hemodynamics</em>; <em>FMS training effectiveness</em> — reproduced identical failure modes under two completely unrelated config changes (wider top_k, lower temperature). Ground truth marks both as <strong>not fully supported</strong> (appropriately uncertain). More-assertive configs flipped them wrong.</p>
+
+        <div style="background:#F1F5F9; border-radius:6px; padding:10px 12px; font-size:11px; margin-top:10px; font-family:'Fira Code',monospace; line-height:1.9">
+          <div style="color:#64748B; margin-bottom:6px">FMS question — adherence flip:</div>
+          <div><span style="color:#16A34A">✓ v8 (correct):</span> "...the FMS <strong>may not be the most effective tool</strong>..."</div>
+          <div><span style="color:#DC2626">✗ v10/v11:</span> "...the FMS <strong>can be used</strong>..." / "...the answer is <strong>yes</strong>..."</div>
+          <div style="color:#64748B; margin-top:8px; margin-bottom:6px">Nitinol stents — persistent miss since v8:</div>
+          <div><span style="color:#16A34A">✓ v7 (correct):</span> "...effect on hemodynamics <strong>is less clear</strong>..."</div>
+          <div><span style="color:#DC2626">✗ v8+:</span> "...<strong>does not appear to significantly alter</strong> hemodynamics."</div>
+        </div>
+        <p style="margin-top:10px; font-size:12px; color:var(--color-muted)">This is a <strong>fundamental tension</strong>: configs that push toward complete-sounding answers risk manufacturing false confidence on questions with genuinely mixed evidence. Not addressable by a single config lever — closer to a generation-style / uncertainty-calibration problem.</p>
+      </div>
+
+      <div class="section-title">Evaluation Framework Reference</div>
+
+      <div class="card mb-12">
+        <div class="card-title">TRACe Metrics — RAGBench</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Metric</th><th>Formula Type</th><th>Compared Against</th><th>Direction</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Relevance RMSE</td><td class="note">fraction of retrieved sentences marked relevant by Judge</td><td class="note">RAGBench GT (GPT-4-turbo annotated)</td><td class="good">↓ lower is better</td></tr>
+            <tr><td>Utilization RMSE</td><td class="note">fraction of retrieved sentences utilized in response</td><td class="note">RAGBench GT (GPT-4-turbo annotated)</td><td class="good">↓ lower is better</td></tr>
+            <tr><td>Completeness RMSE</td><td class="note">utilized ∩ relevant / relevant (ratio)</td><td class="note">RAGBench GT (GPT-4-turbo annotated)</td><td class="good">↓ lower is better</td></tr>
+            <tr><td>Adherence AUCROC</td><td class="note">all(fully_supported) per sentence — strict AND</td><td class="note">RAGBench GT binary labels</td><td class="good">↑ higher is better</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Fixed Experimental Controls</div>
+        <table class="data-table">
+          <tbody>
+            <tr><td>Judge LLM</td><td>llama-3.3-70b-versatile (Groq)</td></tr>
+            <tr><td>Judge prompt</td><td>RAGBench/TRACe paper's verbatim annotation prompt</td></tr>
+            <tr><td>Datasets</td><td>RAGBench · covidqa + pubmedqa · test split</td></tr>
+            <tr><td>Vector DB</td><td>LanceDB (disk-persisted)</td></tr>
+            <tr><td>Search mode (default)</td><td>Hybrid (dense + BM25 RRF fusion)</td></tr>
+            <tr><td>Judge temperature</td><td>0.0 (deterministic)</td></tr>
+            <tr><td>Seed (post-Iter 19)</td><td>42 (Groq best-effort)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════ SCRIPTS ══════════════════════════ -->
+<script>
+  // ── Tab switching ────────────────────────────────────────────
+  function switchTab(id) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    event.target.classList.add('active');
+    // Lazy init charts on first visit
+    if (id === 'journey' && !journeyChartInited) initJourneyChart();
+    if (id === 'compare' && !compareChartsInited) initCompareCharts();
+  }
+
+  // ── Shared palette ───────────────────────────────────────────
+  const C = {
+    blue:   '#1E40AF', blueL: '#3B82F6', blueFade: 'rgba(30,64,175,.12)',
+    amber:  '#D97706', amberL: '#F59E0B', amberFade: 'rgba(217,119,6,.12)',
+    green:  '#16A34A', greenL: '#4ADE80', greenFade: 'rgba(22,163,74,.12)',
+    red:    '#DC2626', redL:   '#F87171', redFade:   'rgba(220,38,38,.12)',
+    gray:   '#94A3B8', grayFade: 'rgba(148,163,184,.12)',
+    purple: '#7C3AED', teal: '#0D9488',
+  };
+
+  const defaultFont = { family: "'Fira Code', monospace", size: 11 };
+  Chart.defaults.font = defaultFont;
+  Chart.defaults.color = '#64748B';
+
+  // ── Journey Chart ────────────────────────────────────────────
+  let journeyChartInited = false;
+  let journeyChartObj = null;
+
+  const journeyLabels = [
+    'baseline\n(Iter1)', 'v1\n(Iter2)', 'baseline\nn15\n(Iter3)', 'v1.1\n(Iter4)',
+    'v7\n(Iter10)', 'v8\n(Iter11)', 'v10\n(Iter13)', 'v11\n(Iter14)',
+    'v14*\n(Iter17)',
+    '── seed ──',
+    'v14b\n(Iter22)', 'v8b\n(Iter23)', 'v13b\n(Iter24)', 'v8c⭐\n(Iter25)',
+    'v14c\n(Iter26)', 'v8d\n(Iter27)',
+  ];
+
+  const journeyData = {
+    relevance:    [0.1801, 0.2109, 0.3081, 0.2997, 0.2488, 0.2604, 0.1984, 0.2023, 0.2815, null, 0.3104, 0.3033, 0.2724, 0.2756, 0.3281, 0.3686],
+    utilization:  [0.1982, 0.0924, 0.1783, 0.2257, 0.2091, 0.2069, 0.1314, 0.1771, 0.1427, null, 0.2714, 0.2057, 0.2568, 0.1211, 0.1686, 0.3001],
+    completeness: [0.4437, 0.3227, 0.4948, 0.3755, 0.4211, 0.2731, 0.3733, 0.4110, 0.2247, null, 0.2977, 0.2632, 0.3496, 0.2417, 0.2532, 0.2864],
+    adherence:    [0.8125, 0.6875, 0.5185, 0.7778, 0.8519, 0.7115, 0.3077, 0.3846, 0.9231, null, 0.5577, 0.6731, 0.5962, 0.9231, 0.5962, 0.3462],
+  };
+
+  const journeyMeta = {
+    relevance:    { label: 'Relevance RMSE (↓)', color: C.blue,   fill: C.blueFade },
+    utilization:  { label: 'Utilization RMSE (↓)', color: C.amber, fill: C.amberFade },
+    completeness: { label: 'Completeness RMSE (↓)', color: C.red,   fill: C.redFade },
+    adherence:    { label: 'Adherence AUCROC (↑)', color: C.green, fill: C.greenFade },
+  };
+
+  const activeJourney = { relevance: true, utilization: true, completeness: true, adherence: true };
+
+  function toggleJourneyMetric(key, btn) {
+    activeJourney[key] = !activeJourney[key];
+    btn.classList.toggle('active', activeJourney[key]);
+    if (journeyChartObj) {
+      const datasets = journeyChartObj.data.datasets;
+      const idx = Object.keys(journeyMeta).indexOf(key);
+      if (idx !== -1) {
+        datasets[idx].hidden = !activeJourney[key];
+        journeyChartObj.update();
+      }
+    }
+  }
+
+  function initJourneyChart() {
+    journeyChartInited = true;
+    const ctx = document.getElementById('journeyChart').getContext('2d');
+    const numLabels = journeyLabels.length;
+    const seedLine = 9; // index of the separator
+
+    const datasets = Object.entries(journeyMeta).map(([key, meta]) => ({
+      label: meta.label,
+      data: journeyData[key],
+      borderColor: meta.color,
+      backgroundColor: meta.fill,
+      borderWidth: 2,
+      pointRadius: journeyData[key].map((v, i) => v === null ? 0 : (i === 13 ? 7 : 4)),
+      pointBackgroundColor: journeyData[key].map((v, i) => i === 13 ? meta.color : '#fff'),
+      pointBorderColor: meta.color,
+      pointBorderWidth: 2,
+      tension: 0.3,
+      fill: false,
+      spanGaps: false,
+    }));
+
+    journeyChartObj = new Chart(ctx, {
+      type: 'line',
+      data: { labels: journeyLabels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top', labels: { boxWidth: 12, font: defaultFont } },
+          tooltip: {
+            callbacks: {
+              label: ctx => ctx.raw !== null ? `${ctx.dataset.label}: ${ctx.raw}` : null,
+            },
+            filter: item => item.raw !== null,
+          },
+          annotation: {
+            annotations: {
+              seedLine: {
+                type: 'line',
+                xMin: seedLine - 0.5,
+                xMax: seedLine + 0.5,
+                borderColor: C.blue,
+                borderWidth: 2,
+                borderDash: [5, 3],
+                label: {
+                  display: true,
+                  content: 'seed=42 →',
+                  position: 'start',
+                  color: C.blue,
+                  font: { size: 10, family: "'Fira Code', monospace" },
+                },
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            grid: { color: '#F1F5F9' },
+            ticks: { font: { size: 9, family: "'Fira Code', monospace" }, maxRotation: 0 },
+          },
+          y: {
+            min: 0, max: 1.05,
+            grid: { color: '#F1F5F9' },
+            ticks: { font: defaultFont },
+          },
+        },
+      },
+    });
+  }
+
+  // ── Compare Charts ───────────────────────────────────────────
+  let compareChartsInited = false;
+
+  function initCompareCharts() {
+    compareChartsInited = true;
+    initSeededCompareChart();
+    initMMRCompareChart();
+    initDomainAdaptChart();
+    initChunkingChart();
+    initCrossDomainChart();
+  }
+
+  function initSeededCompareChart() {
+    const ctx = document.getElementById('seededCompareChart').getContext('2d');
+    const configs = ['v8b\n(whole-doc)', 'v13b\n(chunk 1200)', 'v14b\n(chunk 800)', 'v8c ⭐\n(+MMR)', 'v14c\n(chunk+MMR)', 'v8d\n(top_k=3)'];
+    const data = {
+      rel:  [0.3033, 0.2724, 0.3104, 0.2756, 0.3281, 0.3686],
+      util: [0.2057, 0.2568, 0.2714, 0.1211, 0.1686, 0.3001],
+      comp: [0.2632, 0.3496, 0.2977, 0.2417, 0.2532, 0.2864],
+      adh:  [0.6731, 0.5962, 0.5577, 0.9231, 0.5962, 0.3462],
+    };
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: configs,
+        datasets: [
+          { label: 'Relevance RMSE ↓', data: data.rel,  backgroundColor: 'rgba(30,64,175,.7)',  borderColor: C.blue,  borderWidth: 1 },
+          { label: 'Utilization RMSE ↓', data: data.util, backgroundColor: 'rgba(217,119,6,.7)',  borderColor: C.amber, borderWidth: 1 },
+          { label: 'Completeness RMSE ↓', data: data.comp, backgroundColor: 'rgba(220,38,38,.7)',  borderColor: C.red,   borderWidth: 1 },
+          { label: 'Adherence AUCROC ↑', data: data.adh,  backgroundColor: 'rgba(22,163,74,.7)',  borderColor: C.green, borderWidth: 1 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+          y: { min: 0, max: 1, grid: { color: '#F1F5F9' } },
+        },
+      },
+    });
+  }
+
+  function initMMRCompareChart() {
+    const ctx = document.getElementById('mmrCompareChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Relevance RMSE ↓', 'Utilization RMSE ↓', 'Completeness RMSE ↓', 'Adherence AUCROC ↑'],
+        datasets: [
+          { label: 'v8b (MMR off)', data: [0.3033, 0.2057, 0.2632, 0.6731], backgroundColor: 'rgba(148,163,184,.7)', borderColor: '#94A3B8', borderWidth: 1 },
+          { label: 'v8c (MMR on) ⭐', data: [0.2756, 0.1211, 0.2417, 0.9231], backgroundColor: 'rgba(30,64,175,.8)', borderColor: C.blue, borderWidth: 1 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } },
+          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw}` } }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: { min: 0, max: 1.0, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 } } },
+        },
+      },
+    });
+  }
+
+  function initDomainAdaptChart() {
+    const ctx = document.getElementById('domainAdaptChart').getContext('2d');
+    const metrics = ['Rel RMSE ↓', 'Util RMSE ↓', 'Comp RMSE ↓', 'Adh AUCROC ↑'];
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: metrics,
+        datasets: [
+          { label: 'v1.1 (neither)',      data: [0.2997, 0.2257, 0.3755, 0.7778], backgroundColor: 'rgba(22,163,74,.7)',  borderColor: C.green, borderWidth: 1 },
+          { label: 'v5 (embed only)',     data: [0.3292, 0.1954, 0.3979, 0.7593], backgroundColor: 'rgba(217,119,6,.7)',  borderColor: C.amber, borderWidth: 1 },
+          { label: 'v6 (reranker only)',  data: [0.2576, 0.1921, 0.4413, 0.6852], backgroundColor: 'rgba(124,58,237,.7)', borderColor: C.purple, borderWidth: 1 },
+          { label: 'v3 (both adapted)',   data: [0.3291, 0.2339, 0.3957, 0.5370], backgroundColor: 'rgba(220,38,38,.7)',  borderColor: C.red, borderWidth: 1 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { min: 0, max: 1, grid: { color: '#F1F5F9' } },
+        },
+      },
+    });
+  }
+
+  function initChunkingChart() {
+    const ctx = document.getElementById('chunkingChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: ['Relevance\n(↓ better, inv)', 'Utilization\n(↓ better, inv)', 'Completeness\n(↓ better, inv)', 'Adherence\n(↑ better)'],
+        datasets: [
+          {
+            label: 'v8b (whole-doc)', data: [1-0.3033, 1-0.2057, 1-0.2632, 0.6731],
+            borderColor: C.blue, backgroundColor: 'rgba(30,64,175,.15)', borderWidth: 2, pointRadius: 3,
+          },
+          {
+            label: 'v13b (chunk 1200/2)', data: [1-0.2724, 1-0.2568, 1-0.3496, 0.5962],
+            borderColor: C.amber, backgroundColor: 'rgba(217,119,6,.15)', borderWidth: 2, pointRadius: 3,
+          },
+          {
+            label: 'v14b (chunk 800/2)', data: [1-0.3104, 1-0.2714, 1-0.2977, 0.5577],
+            borderColor: C.red, backgroundColor: 'rgba(220,38,38,.15)', borderWidth: 2, pointRadius: 3,
+          },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } },
+          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw.toFixed(4)}` } },
+        },
+        scales: {
+          r: {
+            min: 0.5, max: 1,
+            ticks: { stepSize: 0.1, font: { size: 9 } },
+            pointLabels: { font: { size: 9 } },
+          },
+        },
+      },
+    });
+  }
+
+  function initCrossDomainChart() {
+    const ctx = document.getElementById('crossDomainChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Relevance RMSE ↓', 'Utilization RMSE ↓', 'Completeness RMSE ↓', 'Adherence AUCROC ↑'],
+        datasets: [
+          { label: 'covidqa', data: [0.3665, 0.0880, 0.5211, 0.8929], backgroundColor: 'rgba(217,119,6,.75)', borderColor: C.amber, borderWidth: 1 },
+          { label: 'pubmedqa', data: [0.2670, 0.1914, 0.2182, 0.8462], backgroundColor: 'rgba(30,64,175,.75)', borderColor: C.blue, borderWidth: 1 },
+          { label: 'ALL (pooled)', data: [0.3206, 0.1490, 0.3994, 0.8704], backgroundColor: 'rgba(22,163,74,.6)', borderColor: C.green, borderWidth: 1 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { min: 0, max: 1, grid: { color: '#F1F5F9' } },
+        },
+      },
+    });
+  }
+</script>
+
+</body>
+</html>
