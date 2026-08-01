@@ -2227,3 +2227,27 @@ pubmedqa adherence (0.9231→0.5577), making domain-optimal settings incompatibl
 | top_k_retrieve=30 (cross-domain) | ✗ pubmedqa collapses |
 | use_reranker=False | ✗ Both domains collapse (−0.296 adherence ALL) |
 | Seed=42 on Groq calls | ✓ **Essential — eliminates non-determinism** |
+
+---
+
+### Iteration 37 — v8p: query expansion, both domains
+
+**Hypothesis**: Several covidqa questions retrieve 0 relevant docs with the original phrasing
+(rows 7 "severe MARS", 9 "Clade A" — zero relevant keys across multiple runs). Expanding each
+question into 2 Groq-generated variants before retrieval, then taking the union of all three
+candidate pools (~3×top_k_retrieve=60 candidates), gives the reranker a richer set to select
+from. The reranker always scores against the ORIGINAL query, so precision is preserved.
+
+- **Status**: PENDING — run in Colab and paste scoreboard results.
+- **Config**: `CONFIG_REGISTRY["v8p"]` = both domains, whole-doc, `use_mmr=True`,
+  `top_k_retrieve=20`, `top_k_final=5`, `use_reranker=True`, `use_query_expansion=True`,
+  `generation_prompt_style="long"`, `seed=42`.
+- **Cost vs. baseline**: 1 extra Groq call per question (expansion only). Generator and judge
+  call counts unchanged. 30 extra calls total (15 per domain).
+- **Implementation**: `expand_query()` in retriever cell — generates variants via
+  `QUERY_EXPANSION_PROMPT`, falls back to original query on any error. `retrieve()` loops over
+  all variants, accumulates per-variant RRF scores, caps the union at `top_k_retrieve` candidates
+  before passing to the cross-encoder.
+- **Reference (cross-domain best)**: v8e — rel=0.3206, util=0.1490, comp=0.3994, adh=0.8704.
+- **Confirm criteria**: any metric improves outside the noise band (>0.05 RMSE or >0.06 AUCROC).
+- **Falsify criteria**: all metrics within noise band of v8e, or adherence collapses (<0.80).
