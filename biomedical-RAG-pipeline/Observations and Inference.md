@@ -2251,3 +2251,149 @@ from. The reranker always scores against the ORIGINAL query, so precision is pre
 - **Reference (cross-domain best)**: v8e — rel=0.3206, util=0.1490, comp=0.3994, adh=0.8704.
 - **Confirm criteria**: any metric improves outside the noise band (>0.05 RMSE or >0.06 AUCROC).
 - **Falsify criteria**: all metrics within noise band of v8e, or adherence collapses (<0.80).
+
+---
+
+### Iteration 38 — v8q: context summarization, both domains
+
+**Hypothesis**: Compress 5 retrieved docs into one question-focused summary (1 Groq call per
+question) before passing to generator and judge. Smaller sentence pool → generator covers a
+higher fraction → completeness RMSE falls; adherence may improve as generator has less
+off-topic material to hallucinate from.
+
+- **Status**: DONE (2026-08-02) — **catastrophically falsified. Relevance +0.258 and
+  utilization +0.413 RMSE vs v8e. Metrics incompatibility — not retrieval quality.**
+- **Config**: `CONFIG_REGISTRY["v8q"]` = both domains, whole-doc, `use_mmr=True`,
+  `top_k_retrieve=20`, `top_k_final=5`, `use_context_summarization=True`, `seed=42`.
+- **Results**:
+
+  | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
+  |---|---|---|---|---|---|
+  | covidqa | 15 | 0.6546 | 0.6882 | 0.5092 | **1.0000** |
+  | pubmedqa | 15 | 0.4898 | 0.3965 | 0.3079 | 0.4615 |
+  | ALL | 30 | 0.5781 | 0.5616 | 0.4208 | 0.6481 |
+
+- **Observations**:
+  - Summarization shrank `pred_total_valid_key_count` from 17–26 sentences (full docs) to
+    1–5 sentences (summary). With only 1–2 sentences in the judge's pool, essentially all
+    are labeled "relevant" and "utilized" → pred_relevance and pred_utilization push toward
+    1.0. Ground truth was computed on full docs (5–9 relevant of ~22 total → GT ≈ 0.27–0.41).
+    Squared error per row can reach (1.0 − 0.41)² = 0.35 — catastrophic RMSE inflation.
+  - **covidqa adherence hit 1.0** (perfect) — the only positive result. With 1–5 summary
+    sentences, the generator is forced to be concise and stay close to the provided text,
+    eliminating hallucinations almost entirely on covidqa.
+  - pubmedqa adherence collapsed (0.9231→0.4615) — summarization loses specific sentences
+    the judge needs to verify claims, creating false negatives.
+  - The hypothesis was correct mechanically (smaller pool → higher generator coverage fraction)
+    but the metric denominator change is fundamentally incompatible with ground-truth collection:
+    GT scores were computed on the full original documents, not on compressed summaries. No
+    retrieval-side fix can resolve this mismatch.
+
+- **Inference**: Context summarization is falsified as a TRACe-optimizing lever. The approach
+  changes what the metrics measure (sentence pool size) rather than improving how well the
+  pipeline answers questions. The covidqa adherence=1.0 result is a curiosity but not useful
+  given the 3 other metrics all regressed badly.
+
+- **Only one lever remains: `top_k_retrieve=25`** — the interpolation between covidqa's
+  optimum (30) and pubmedqa's optimum (20). We jumped directly from 20→30 and never tested
+  the midpoint. This is a zero-code-change config entry.
+
+---
+
+### Iteration 39 — v8r: top_k_retrieve=25 (midpoint), both domains
+
+**Hypothesis**: covidqa optimum=30, pubmedqa optimum=20. Midpoint of 25 might give covidqa
+partial precision benefit while staying below pubmedqa's dilution threshold that caused
+collapse at 30.
+
+- **Status**: DONE (2026-08-02) — **pubmedqa collapses at 25 as badly as at 30. No midpoint exists.**
+- **Config**: `CONFIG_REGISTRY["v8r"]` = both domains, whole-doc, `use_mmr=True`,
+  `top_k_retrieve=25`, `top_k_final=5`, `use_reranker=True`, `seed=42`.
+- **Results**:
+
+  | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
+  |---|---|---|---|---|---|
+  | covidqa | 15 | 0.2968 | 0.1695 | 0.4285 | 0.9286 |
+  | pubmedqa | 15 | 0.2428 | 0.2324 | 0.3491 | 0.5192 |
+  | ALL | 30 | 0.2712 | 0.2034 | 0.3908 | 0.6852 |
+
+  pubmedqa adherence: 0.9231 (v8c, k=20) → 0.5192 (k=25) → 0.5577 (v8m, k=30).
+  The collapse at 25 is almost as severe as at 30 — the dilution threshold is between 20 and 25.
+
+  Cross-domain vs v8e (0.3206/0.1490/0.3994/0.8704):
+  - relevance improved (−0.049, just outside noise band) ✓
+  - utilization slightly worse (+0.044, within noise) ~
+  - completeness slightly better (−0.009, within noise) ~
+  - adherence major regression (−0.185) ✗ — not a Pareto improvement.
+
+- **Observations**:
+  - covidqa at top_k_retrieve=25 is better than 20 on relevance (−0.070), completeness
+    (−0.093), and adherence (tied 0.9286), but worse than 30 on relevance (+0.027) and
+    utilization (+0.067). The covidqa benefit scales smoothly with k: 20 < 25 < 30.
+  - pubmedqa's dilution threshold is strictly between 20 and 25 — there is no integer midpoint
+    that preserves pubmedqa's adherence while giving covidqa wider retrieval. The domains'
+    optimal k values are fundamentally incompatible.
+  - The slight cross-domain relevance improvement (0.3206→0.2712) is real but offset by the
+    adherence collapse (0.8704→0.6852), which is the most important metric for hallucination
+    detection. v8e wins on 3 of 4 cross-domain metrics.
+
+- **Inference**: No cross-domain top_k_retrieve value between 20 and 30 avoids pubmedqa's
+  adherence collapse. The optimal must be exactly 20 for cross-domain use. The domain-specific
+  incompatibility is fundamental to pubmedqa's shorter document characteristics.
+
+- **Decision for next config**: one genuinely untested config parameter remained — `rrf_k`
+  (RRF smoothing constant, default 60). Lower values make top-ranked docs earn disproportionately
+  higher fusion scores. Testing `rrf_k=30` as v8s.
+
+---
+
+### Iteration 40 — v8s: rrf_k=30 (tighter RRF top-rank weighting), both domains
+
+**Hypothesis**: tighter RRF smoothing (30 vs default 60) sharpens the fusion signal — docs that
+rank highly from both BM25 and dense retrieval earn much higher combined scores, giving the
+cross-encoder a cleaner signal on which 5 docs to keep. Candidate pool size unchanged
+(top_k_retrieve=20). Low-confidence (~10%) — the cross-encoder downstream likely absorbs most
+of this signal.
+
+- **Status**: DONE (2026-08-03) — **falsified. pubmedqa adherence collapses below random
+  chance. rrf_k=60 (default) confirmed as the correct value.**
+- **Config**: `CONFIG_REGISTRY["v8s"]` = both domains, whole-doc, `use_mmr=True`,
+  `top_k_retrieve=20`, `top_k_final=5`, `use_reranker=True`, `rrf_k=30`, `seed=42`.
+- **Results**:
+
+  | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
+  |---|---|---|---|---|---|
+  | covidqa | 15 | 0.3282 | 0.0860 | 0.4678 | 0.9286 |
+  | pubmedqa | 15 | 0.2979 | 0.2432 | 0.3826 | 0.3077 |
+  | ALL | 30 | 0.3135 | 0.1824 | 0.4274 | 0.5370 |
+
+  Cross-domain vs v8e (0.3206/0.1490/0.3994/0.8704):
+
+  | metric | v8e (rrf_k=60) | v8s (rrf_k=30) | diff |
+  |---|---|---|---|
+  | relevance_rmse ↓ | 0.3206 | 0.3135 | −0.007 (noise band) |
+  | utilization_rmse ↓ | 0.1490 | 0.1824 | +0.033 ✗ |
+  | completeness_rmse ↓ | 0.3994 | 0.4274 | +0.028 ✗ |
+  | adherence_aucroc ↑ | **0.8704** | **0.5370** | −0.333 ✗✗✗ |
+
+- **Observations**:
+  - pubmedqa adherence crashed to 0.3077 — worse than random chance (0.5). The relevance
+    micro-improvement (−0.007) is inside the noise band and meaningless against this collapse.
+  - covidqa was unaffected (adh=0.9286, same as v8e's covidqa). The failure is entirely
+    pubmedqa-side, consistent with the pattern seen across all levers tried in Iterations 33–40.
+  - Mechanism: making RRF top-heavy shifts which docs survive into the top-5 pool for pubmedqa.
+    pubmedqa's short, precise documents need a more balanced fusion that lets BM25 and dense
+    retrieval each contribute; winner-takes-all RRF disrupts that balance.
+
+- **Inference**: `rrf_k` is falsified as a lever. The default (60) is the right value for this
+  corpus. pubmedqa's adherence sensitivity (seen consistently across top_k, query expansion,
+  context summarization, and now rrf_k) reflects a fundamental fragility: the domain's short,
+  focused documents are harmed by any change that shifts the retrieved sentence pool away from
+  the tight, on-topic distribution that seed=42/top_k=20/rrf_k=60 produces.
+
+- **ALL LEVERS EXHAUSTED. OPTIMIZATION COMPLETE.**
+
+  Final best configs (unchanged since Iteration 33/36):
+  - Best cross-domain: **v8e** — rel=0.3206, util=0.1490, comp=0.3994, adh=0.8704
+  - Best covidqa (seeded): **v8l** — rel=0.2693, util=0.1028, comp=0.4431, adh=0.9286
+  - Best pubmedqa: **v8c** — rel=0.2756, util=0.1211, comp=0.2417, adh=0.9231
