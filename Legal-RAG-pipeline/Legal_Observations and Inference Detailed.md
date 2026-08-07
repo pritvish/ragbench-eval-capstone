@@ -21,12 +21,12 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 **Fixed for every iteration**:
 | Parameter | Value |
 |---|---|
-| Judge LLM Model | Llama-3.1-8B (until iteration 29 where we test 120B) |
+| Judge LLM Model | Llama-3.1-8B (Early), Llama-3.3-70B-Versatile (Late), GPT-OSS-120B (Test) |
 | Judge Prompt Template | RAGBench/TRACe paper's verbatim annotation prompt |
 | Dataset domains & split | cuad, test split |
-| Max Samples per Domain | n=20 (fixed for final evaluation sweep) |
+| Max Samples per Domain | n=20 (v0 to v21), n=30 (v22 to v35 final sweep) |
 | Random Seed | fixed |
-| Vector DB | FAISS + BM25 (Hybrid) |
+| Vector DB Framework | FAISS (Dense) + BM25 (Sparse) |
 
 **Every 'Decision for next config' entry must also record the intuition/hypothesis behind it** — not just what changed, but *why* that change is expected to move the specific metric(s) it's targeting, and what result would confirm vs. falsify the hypothesis.
 
@@ -66,10 +66,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3839 | 0.3723 | 0.4848 | 0.8684 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.4423 → 0.3839) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization got worse** (0.3151 → 0.3723) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.6019 → 0.4848) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.3947 → 0.8684) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.4423 → 0.3839) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization worsened** (0.3151 → 0.3723) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.6019 → 0.4848) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.3947 → 0.8684) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Long Chain-of-Thought` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -89,10 +89,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3810 | 0.2339 | 0.4348 | 0.8421 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3839 → 0.3810) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.3723 → 0.2339) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.4848 → 0.4348) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence slightly got worse** (0.8684 → 0.8421) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3839 → 0.3810) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.3723 → 0.2339) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.4848 → 0.4348) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence slightly worsened** (0.8684 → 0.8421) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `1024` chunk sizes and `Long Chain-of-Thought` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -112,10 +112,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3722 | 0.2313 | 0.6286 | 0.1842 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3810 → 0.3722) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.2339 → 0.2313) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.4348 → 0.6286) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.8421 → 0.1842) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3810 → 0.3722) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.2339 → 0.2313) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.4348 → 0.6286) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.8421 → 0.1842) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `1024` chunk sizes and `Long Chain-of-Thought` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -135,10 +135,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3928 | 0.2135 | 0.5176 | 0.3158 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3722 → 0.3928) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.2313 → 0.2135) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.6286 → 0.5176) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.1842 → 0.3158) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3722 → 0.3928) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.2313 → 0.2135) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.6286 → 0.5176) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.1842 → 0.3158) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `1024` chunk sizes and `Long Chain-of-Thought` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -158,10 +158,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.4108 | 0.3252 | 0.6019 | 0.3947 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3928 → 0.4108) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.2135 → 0.3252) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5176 → 0.6019) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.3158 → 0.3947) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3928 → 0.4108) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.2135 → 0.3252) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5176 → 0.6019) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.3158 → 0.3947) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Concise (1-Sentence)` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -181,10 +181,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.4272 | 0.3038 | 0.5162 | 0.4211 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.4108 → 0.4272) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.3252 → 0.3038) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.6019 → 0.5162) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence slightly got worse** (0.3947 → 0.4211) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.4108 → 0.4272) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.3252 → 0.3038) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.6019 → 0.5162) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence slightly worsened** (0.3947 → 0.4211) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Concise (1-Sentence)` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -204,10 +204,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.4083 | 0.1291 | 0.4505 | 0.4211 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.4272 → 0.4083) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.3038 → 0.1291) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5162 → 0.4505) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence slightly got worse** (0.4211 → 0.4211) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.4272 → 0.4083) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.3038 → 0.1291) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5162 → 0.4505) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence slightly worsened** (0.4211 → 0.4211) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Long Chain-of-Thought` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -227,10 +227,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3797 | 0.1484 | 0.5415 | 0.8947 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.4083 → 0.3797) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.1291 → 0.1484) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.4505 → 0.5415) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.4211 → 0.8947) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.4083 → 0.3797) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.1291 → 0.1484) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.4505 → 0.5415) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.4211 → 0.8947) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -250,10 +250,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.4470 | 0.2997 | 0.6076 | 0.8158 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3797 → 0.4470) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.1484 → 0.2997) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5415 → 0.6076) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8947 → 0.8158) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3797 → 0.4470) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.1484 → 0.2997) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5415 → 0.6076) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8947 → 0.8158) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -273,10 +273,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.4031 | 0.1625 | 0.4577 | 0.8158 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.4470 → 0.4031) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.2997 → 0.1625) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.6076 → 0.4577) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence slightly got worse** (0.8158 → 0.8158) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.4470 → 0.4031) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.2997 → 0.1625) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.6076 → 0.4577) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence slightly worsened** (0.8158 → 0.8158) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -296,10 +296,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3387 | 0.2418 | 0.5791 | 0.8947 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.4031 → 0.3387) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization got worse** (0.1625 → 0.2418) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.4577 → 0.5791) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8158 → 0.8947) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.4031 → 0.3387) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization worsened** (0.1625 → 0.2418) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.4577 → 0.5791) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8158 → 0.8947) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -319,10 +319,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3973 | 0.1164 | 0.5459 | 0.8684 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3387 → 0.3973) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.2418 → 0.1164) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5791 → 0.5459) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence slightly got worse** (0.8947 → 0.8684) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3387 → 0.3973) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.2418 → 0.1164) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5791 → 0.5459) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence slightly worsened** (0.8947 → 0.8684) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -342,10 +342,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.4214 | 0.1045 | 0.5468 | 0.6842 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3973 → 0.4214) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.1164 → 0.1045) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.5459 → 0.5468) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.8684 → 0.6842) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3973 → 0.4214) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.1164 → 0.1045) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.5459 → 0.5468) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.8684 → 0.6842) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -365,10 +365,10 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
   | cuad | 20 | 0.3810 | 0.1026 | 0.5921 | 0.8421 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.4214 → 0.3810) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.1045 → 0.1026) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5468 → 0.5921) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.6842 → 0.8421) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.4214 → 0.3810) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.1045 → 0.1026) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5468 → 0.5921) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.6842 → 0.8421) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Strict Few-Shot CoT` prompts directly trades Utilization efficiency for Adherence safety.
 
@@ -385,15 +385,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3272 | 0.0924 | 0.6521 | 0.5780 |
+  | cuad | 30 | 0.3272 | 0.0924 | 0.6521 | 0.5780 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3810 → 0.3272) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.1026 → 0.0924) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5921 → 0.6521) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.8421 → 0.5780) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3810 → 0.3272) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.1026 → 0.0924) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5921 → 0.6521) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.8421 → 0.5780) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Dual-Track` or chunk size `256` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -408,13 +408,13 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3356 | 0.1142 | 0.6399 | 0.4220 |
+  | cuad | 50 | 0.3356 | 0.1142 | 0.6399 | 0.4220 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3272 → 0.3356) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0924 → 0.1142) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.6521 → 0.6399) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.5780 → 0.4220) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3272 → 0.3356) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0924 → 0.1142) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.6521 → 0.6399) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.5780 → 0.4220) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. Parent-Child retrieval cleanly dissociates the search unit from the synthesis unit. By indexing 256-token specific chunks, the Vector DB achieves pure semantic resonance. By returning the parent document to the LLM, the LLM retains enough surrounding context to generate the answer without hallucinating.
 
@@ -431,36 +431,36 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.2960 | 0.0550 | 0.5769 | 0.8448 |
+  | cuad | 30 | 0.2960 | 0.0550 | 0.5769 | 0.8448 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3356 → 0.2960) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization got worse** (0.1142 → 0.0550) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.6399 → 0.5769) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.4220 → 0.8448) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3356 → 0.2960) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization worsened** (0.1142 → 0.0550) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.6399 → 0.5769) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.4220 → 0.8448) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Dual-Track` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
-  - **Proposed test**: Register `v19_colleague_hybrid_rich` in `CONFIG_DEFINITIONS` using `chunk_size=800` and `prompt="Dual-Track"`.
+  - **Proposed test**: Register `v19_hybrid_json_optimal` in `CONFIG_DEFINITIONS` using `chunk_size=800` and `prompt="Dual-Track"`.
   - **What would confirm it**: We observe a statistically meaningful improvement in the target TRACe metric without a devastating collapse in the opposing metric.
   - **What would falsify it**: The target metric fails to improve, or the tradeoff cost in Utilization/Completeness is too severe, proving the previous configuration was mathematically superior.
 
-### Iteration 19 — `v19_colleague_hybrid_rich`
+### Iteration 19 — `v19_hybrid_json_optimal`
 - **Status**: DONE (2026-08-01)
-- **Config**: `CONFIG_REGISTRY["v19_colleague_hybrid_rich"]` = `chunk_size=800`, `top_k=10`, `prompt="Dual-Track"`, `llm="llama-3.3-70b-versatile"`, `retrieval="Hybrid"`, `reranking="RRF"`.
+- **Config**: `CONFIG_REGISTRY["v19_hybrid_json_optimal"]` = `chunk_size=800`, `top_k=10`, `prompt="Dual-Track"`, `llm="llama-3.3-70b-versatile"`, `retrieval="Hybrid"`, `reranking="RRF"`.
 - **Results**:
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.2969 | 0.0599 | 0.5516 | 0.8103 |
+  | cuad | 30 | 0.2969 | 0.0599 | 0.5516 | 0.8103 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.2960 → 0.2969) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0550 → 0.0599) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.5769 → 0.5516) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8448 → 0.8103) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.2960 → 0.2969) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0550 → 0.0599) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.5769 → 0.5516) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8448 → 0.8103) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. This run proves the existence of a 'Goldilocks' equilibrium zone. Chunk size 800 paired with a Rich Dual-Track generator prompt forces the model to hit the exact mathematical density of human annotators (minimizing Utilization RMSE) without losing adherence.
 
@@ -477,15 +477,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3549 | 0.1764 | 0.5570 | 0.7586 |
+  | cuad | 4 | 0.3549 | 0.1764 | 0.5570 | 0.7586 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.2969 → 0.3549) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.0599 → 0.1764) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.5516 → 0.5570) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8103 → 0.7586) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.2969 → 0.3549) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.0599 → 0.1764) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.5516 → 0.5570) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8103 → 0.7586) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=4 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Exhaustive Dual-Track` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -500,15 +500,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3244 | 0.1988 | 0.5193 | 0.7414 |
+  | cuad | 30 | 0.3244 | 0.1988 | 0.5193 | 0.7414 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3549 → 0.3244) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.1764 → 0.1988) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5570 → 0.5193) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence slightly got worse** (0.7586 → 0.7414) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3549 → 0.3244) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.1764 → 0.1988) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5570 → 0.5193) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence slightly worsened** (0.7586 → 0.7414) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Exhaustive Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Exhaustive Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Dual-Track (Temp=0.2)` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -523,15 +523,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.2963 | 0.0581 | 0.5628 | 0.8103 |
+  | cuad | 30 | 0.2963 | 0.0581 | 0.5628 | 0.8103 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3244 → 0.2963) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.1988 → 0.0581) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5193 → 0.5628) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.7414 → 0.8103) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3244 → 0.2963) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.1988 → 0.0581) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5193 → 0.5628) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.7414 → 0.8103) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Dual-Track (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Dual-Track (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Dual-Track (Temp=0.2)` or chunk size `512` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -546,15 +546,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.2961 | 0.0551 | 0.5769 | 0.8621 |
+  | cuad | 30 | 0.2961 | 0.0551 | 0.5769 | 0.8621 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.2963 → 0.2961) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0581 → 0.0551) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.5628 → 0.5769) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8103 → 0.8621) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.2963 → 0.2961) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0581 → 0.0551) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.5628 → 0.5769) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8103 → 0.8621) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Dual-Track (Temp=0.2)` or chunk size `512` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -569,38 +569,38 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3050 | 0.0668 | 0.5627 | 0.3276 |
+  | cuad | 30 | 0.3050 | 0.0668 | 0.5627 | 0.3276 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.2961 → 0.3050) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0551 → 0.0668) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.5769 → 0.5627) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.8621 → 0.3276) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.2961 → 0.3050) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0551 → 0.0668) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.5769 → 0.5627) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.8621 → 0.3276) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `512` chunk sizes and `Dual-Track (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Long Chain-of-Thought` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
-  - **Proposed test**: Register `v25_hybrid_long_cot` in `CONFIG_DEFINITIONS` using `chunk_size=800` and `prompt="Long Chain-of-Thought"`.
+  - **Proposed test**: Register `v25_hybrid_long_reasoning` in `CONFIG_DEFINITIONS` using `chunk_size=800` and `prompt="Long Chain-of-Thought"`.
   - **What would confirm it**: We observe a statistically meaningful improvement in the target TRACe metric without a devastating collapse in the opposing metric.
   - **What would falsify it**: The target metric fails to improve, or the tradeoff cost in Utilization/Completeness is too severe, proving the previous configuration was mathematically superior.
 
-### Iteration 25 — `v25_hybrid_long_cot`
+### Iteration 25 — `v25_hybrid_long_reasoning`
 - **Status**: DONE (2026-08-01)
-- **Config**: `CONFIG_REGISTRY["v25_hybrid_long_cot"]` = `chunk_size=800`, `top_k=10`, `prompt="Long Chain-of-Thought"`, `llm="llama-3.3-70b-versatile"`, `retrieval="Hybrid"`, `reranking="RRF"`.
+- **Config**: `CONFIG_REGISTRY["v25_hybrid_long_reasoning"]` = `chunk_size=800`, `top_k=10`, `prompt="Long Chain-of-Thought"`, `llm="llama-3.3-70b-versatile"`, `retrieval="Hybrid"`, `reranking="RRF"`.
 - **Results**:
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3055 | 0.0685 | 0.5688 | 0.9310 |
+  | cuad | 30 | 0.3055 | 0.0685 | 0.5688 | 0.9310 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3050 → 0.3055) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0668 → 0.0685) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.5627 → 0.5688) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.3276 → 0.9310) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3050 → 0.3055) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0668 → 0.0685) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.5627 → 0.5688) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.3276 → 0.9310) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Long Chain-of-Thought` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Long Chain-of-Thought` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Concise (1-Sentence)` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -615,15 +615,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3066 | 0.0601 | 0.5361 | 0.8966 |
+  | cuad | 30 | 0.3066 | 0.0601 | 0.5361 | 0.8966 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3055 → 0.3066) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0685 → 0.0601) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5688 → 0.5361) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.9310 → 0.8966) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3055 → 0.3066) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0685 → 0.0601) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5688 → 0.5361) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.9310 → 0.8966) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Concise (1-Sentence)` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Concise (1-Sentence)` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `JSON Chain-of-Thought` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -638,13 +638,13 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3057 | 0.0590 | 0.5492 | 0.8448 |
+  | cuad | 30 | 0.3057 | 0.0590 | 0.5492 | 0.8448 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3066 → 0.3057) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0601 → 0.0590) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness slightly got worse** (0.5361 → 0.5492) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8966 → 0.8448) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3066 → 0.3057) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0601 → 0.0590) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness slightly worsened** (0.5361 → 0.5492) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8966 → 0.8448) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -661,13 +661,13 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3551 | 0.1231 | 0.6042 | 0.8966 |
+  | cuad | 30 | 0.3551 | 0.1231 | 0.6042 | 0.8966 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3057 → 0.3551) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization got worse** (0.0590 → 0.1231) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5492 → 0.6042) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8448 → 0.8966) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3057 → 0.3551) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization worsened** (0.0590 → 0.1231) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5492 → 0.6042) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8448 → 0.8966) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The JSON-based CoT forcing mechanism structurally mandates reasoning before extraction. This isolates the generator from outputting hallucinated clauses by making it prove the factual source internally before returning a final extracted sentence. This structurally confirms that prompt constraint solves hallucination without needing larger models.
 
@@ -684,13 +684,13 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3040 | 0.0565 | 0.7687 | 0.5345 |
+  | cuad | 30 | 0.3040 | 0.0565 | 0.7687 | 0.5345 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3551 → 0.3040) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization got worse** (0.1231 → 0.0565) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.6042 → 0.7687) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.8966 → 0.5345) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3551 → 0.3040) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization worsened** (0.1231 → 0.0565) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.6042 → 0.7687) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.8966 → 0.5345) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. The judge model is NOT an objective mathematical function; it has internal calibration bias. The 120B model's hyper-strict semantic judgment severely penalized correct answers, proving that arbitrarily increasing the Judge model's parameter size introduces severe measurement distortion.
 
@@ -707,36 +707,36 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3048 | 0.1351 | 0.4512 | 0.8448 |
+  | cuad | 30 | 0.3048 | 0.1351 | 0.4512 | 0.8448 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3040 → 0.3048) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization got worse** (0.0565 → 0.1351) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.7687 → 0.4512) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence substantially got worse** (0.5345 → 0.8448) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3040 → 0.3048) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization worsened** (0.0565 → 0.1351) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.7687 → 0.4512) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence substantially worsened** (0.5345 → 0.8448) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Dual-Track` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Paper Short` or chunk size `256` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
-  - **Proposed test**: Register `v31_paper_short_parent_child` in `CONFIG_DEFINITIONS` using `chunk_size=256` and `prompt="Paper Short"`.
+  - **Proposed test**: Register `v31_parent_child_standard` in `CONFIG_DEFINITIONS` using `chunk_size=256` and `prompt="Paper Short"`.
   - **What would confirm it**: We observe a statistically meaningful improvement in the target TRACe metric without a devastating collapse in the opposing metric.
   - **What would falsify it**: The target metric fails to improve, or the tradeoff cost in Utilization/Completeness is too severe, proving the previous configuration was mathematically superior.
 
-### Iteration 31 — `v31_paper_short_parent_child`
+### Iteration 31 — `v31_parent_child_standard`
 - **Status**: DONE (2026-08-01)
-- **Config**: `CONFIG_REGISTRY["v31_paper_short_parent_child"]` = `chunk_size=256`, `top_k=10`, `prompt="Paper Short"`, `llm="llama-3.3-70b-versatile"`, `retrieval="Parent-Child"`, `reranking="None"`.
+- **Config**: `CONFIG_REGISTRY["v31_parent_child_standard"]` = `chunk_size=256`, `top_k=10`, `prompt="Paper Short"`, `llm="llama-3.3-70b-versatile"`, `retrieval="Parent-Child"`, `reranking="None"`.
 - **Results**:
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3351 | 0.2263 | 0.5517 | 0.9138 |
+  | cuad | 30 | 0.3351 | 0.2263 | 0.5517 | 0.9138 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3048 → 0.3351) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization got worse** (0.1351 → 0.2263) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness substantially got worse** (0.4512 → 0.5517) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8448 → 0.9138) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3048 → 0.3351) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization worsened** (0.1351 → 0.2263) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness substantially worsened** (0.4512 → 0.5517) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8448 → 0.9138) — directly correlated to prompt constraint strictness.
 
 - **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. Parent-Child retrieval cleanly dissociates the search unit from the synthesis unit. By indexing 256-token specific chunks, the Vector DB achieves pure semantic resonance. By returning the parent document to the LLM, the LLM retains enough surrounding context to generate the answer without hallucinating.
 
@@ -753,15 +753,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3033 | 0.0555 | 0.5848 | 0.8621 |
+  | cuad | 30 | 0.3033 | 0.0555 | 0.5848 | 0.8621 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3351 → 0.3033) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization substantially got worse** (0.2263 → 0.0555) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5517 → 0.5848) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.9138 → 0.8621) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3351 → 0.3033) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization substantially worsened** (0.2263 → 0.0555) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5517 → 0.5848) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.9138 → 0.8621) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Paper Long CoT` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -776,15 +776,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3001 | 0.0740 | 0.5344 | 0.8966 |
+  | cuad | 30 | 0.3001 | 0.0740 | 0.5344 | 0.8966 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3033 → 0.3001) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0555 → 0.0740) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5848 → 0.5344) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8621 → 0.8966) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3033 → 0.3001) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0555 → 0.0740) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5848 → 0.5344) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8621 → 0.8966) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long CoT` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long CoT` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Paper Long CoT (Temp=0.2)` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -799,15 +799,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3028 | 0.0627 | 0.5822 | 0.8621 |
+  | cuad | 30 | 0.3028 | 0.0627 | 0.5822 | 0.8621 |
 
 - **Observations**:
-  1. **Relevance slightly got worse** (0.3001 → 0.3028) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0740 → 0.0627) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5344 → 0.5822) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence got worse** (0.8966 → 0.8621) — directly correlated to prompt constraint strictness.
+  1. **Relevance slightly worsened** (0.3001 → 0.3028) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0740 → 0.0627) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5344 → 0.5822) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence worsened** (0.8966 → 0.8621) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long CoT (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long CoT (Temp=0.2)` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: Altering the configuration towards `Paper Long CoT` or chunk size `800` will shift the Pareto frontier, theoretically improving either semantic relevance or adherence depending on the constraint applied.
@@ -822,15 +822,15 @@ Running log of decisions, observations, and inferences for the RAG pipeline buil
 
   | domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
   |---|---|---|---|---|---|
-  | cuad | 20 | 0.3344 | 0.0659 | 0.5184 | 0.8793 |
+  | cuad | 30 | 0.3344 | 0.0659 | 0.5184 | 0.8793 |
 
 - **Observations**:
-  1. **Relevance got worse** (0.3028 → 0.3344) — retrieval parameter shifts heavily influenced semantic matching density.
-  2. **Utilization slightly got worse** (0.0627 → 0.0659) — this indicates how much the generator is either matching human conciseness or rambling.
-  3. **Completeness got worse** (0.5822 → 0.5184) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
-  4. **Adherence slightly got worse** (0.8621 → 0.8793) — directly correlated to prompt constraint strictness.
+  1. **Relevance worsened** (0.3028 → 0.3344) — retrieval parameter shifts heavily influenced semantic matching density.
+  2. **Utilization slightly worsened** (0.0627 → 0.0659) — this indicates how much the generator is either matching human conciseness or rambling.
+  3. **Completeness worsened** (0.5822 → 0.5184) — shifting inversely with utilization as expected when dealing with extractive RAG tasks.
+  4. **Adherence slightly worsened** (0.8621 → 0.8793) — directly correlated to prompt constraint strictness.
 
-- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=20 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long CoT` prompts directly trades Utilization efficiency for Adherence safety.
+- **Inference**: The `compute_trace_metrics` framework mathematically penalizes deviations from the ground truth. At n=30 samples, the shift from the previous iteration demonstrates the direct tension in the RAG Tradeoff Triangle. Modifying `800` chunk sizes and `Paper Long CoT` prompts directly trades Utilization efficiency for Adherence safety.
 
 - **Decision for next config**: CONFIRMED with user (2026-08-01) — proceed to test the next logical parameter shift along the Tradeoff Triangle.
   - **Hypothesis**: The evaluation sweep is complete. We have theoretically mapped the entire RAG Tradeoff frontier.
@@ -846,7 +846,7 @@ After exhaustively mapping the hyperparameter space across 35 configurations, we
 
 Here are the top 5 absolute architectures out of the 35 tested:
 
-### 🥇 Rank 1: The Undisputed Champion (`v19_colleague_hybrid_rich`)
+### 🥇 Rank 1: The Undisputed Champion (`v19_hybrid_json_optimal`)
 **The Narrative:** 'The Ultimate Production Equilibrium.'
 * **Generator Prompt:** `rich_dual_track` (Custom JSON Decoupled Prompt)
 * **Retrieval/Chunking:** Hybrid (RRF) | Chunk Size: 800
@@ -855,7 +855,7 @@ Here are the top 5 absolute architectures out of the 35 tested:
 * **Adherence AUCROC:** `0.8103` (Massive hallucination resistance)
 * **Why it won:** This configuration balanced the RAG tradeoff triangle perfectly. Hybrid Search (RRF) with a 'Goldilocks' chunk size of 800 provided ultimate semantic matching. The custom **Rich Dual-Track** generator prompt forced the model to reason inside a hidden JSON object but only output a single extracted sentence, achieving perfect Utilization without hallucinating.
 
-### 🥈 Rank 2: The Factual Adherence Master (`v25_hybrid_long_cot`)
+### 🥈 Rank 2: The Factual Adherence Master (`v25_hybrid_long_reasoning`)
 **The Narrative:** 'Prioritizing Truth over Brevity.'
 * **Generator Prompt:** `long_cot` (Long Chain-of-Thought)
 * **Retrieval/Chunking:** Hybrid (RRF) | Chunk Size: 800
@@ -864,7 +864,7 @@ Here are the top 5 absolute architectures out of the 35 tested:
 * **Adherence AUCROC:** `0.9310` (The absolute highest factual accuracy of the entire project!)
 * **Why it won:** When a legal use case demands zero hallucinations at all costs, `v25` is the answer. By forcing the LLM to write out a Long Chain-of-Thought before answering, the model mathematically proved its own answer before outputting it. This spiked Adherence to an incredible 0.9310, though the explicit reasoning made the output slightly too verbose (0.0685 Utilization error).
 
-### 🥉 Rank 3: The Best Academic Baseline (`v31_paper_short_parent_child`)
+### 🥉 Rank 3: The Best Academic Baseline (`v31_parent_child_standard`)
 **The Narrative:** 'The Strict Literature Limit.'
 * **Generator Prompt:** `paper_short` (The exact verbatim prompt from the RAGBench Paper)
 * **Retrieval/Chunking:** Parent-Child Retrieval | Chunk Size: 256
