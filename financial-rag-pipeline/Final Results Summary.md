@@ -167,6 +167,41 @@ dramatically better than `v2`; the remaining gap is explained by two named, dist
 than being mysterious; further tuning (chunking, another embedding, another generator) would each
 cost a real run for uncertain, likely-marginal payoff against an already-strong result.
 
+### Second Wave — Testing at Scale with Random Sampling (`finqa_v10`, Diagnostic Only)
+
+`v4` was measured at n=15 with `first_n` sampling. `finqa_v10` re-ran finqa for the first time with
+three levers proven or adopted on the TatQA track since: `generation_temperature` pinned to `0.0`,
+`random` sampling (seed 42) at n=40, and the judge prompt as it stood after TatQA's `tatv7`-`tatv9`
+fixes — four changes from `v4` bundled at once (flagged as a confound, not hidden; see
+Observations and Inference.md for the full isolating-test discipline this project follows).
+
+| metric | `v4` (n=15, adopted) | `finqa_v10` (n=39) | Δ |
+|---|---|---|---|
+| relevance_rmse | 0.122 | 0.162 | +33% worse |
+| utilization_rmse | 0.112 | 0.162 | +45% worse |
+| completeness_rmse | 0.186 | 0.309 | +66% worse |
+| adherence_aucroc | 0.786 | **0.375** | −52%, now below random guessing |
+
+**Key finding:** all 3 true hallucinations in the n=39 sample were missed (0% recall), but row-level
+reading of the judge's own reasoning shows this wasn't one failure — it was three distinct causes:
+one row used a judge-verified-real number as the wrong quantity for the question (a premise-selection
+error the fact-verification rule can't catch, since it only checks "is this number in the source,"
+not "is this the number the question asked for"); one row was an outright refusal where the retrieved
+context genuinely didn't contain the answer — the judge correctly confirmed the response was truthful
+*given what retrieval handed it*, but the real problem was upstream, a retrieval-recall miss the judge
+has no way to see; and one row was a judge-verified-correct calculation scored against a
+`gt_adherence=0` label, matching the same "RAGBench's own reference response is wrong" pattern already
+confirmed on TatQA.
+
+**Decision:** not adopted — the four-variable confound makes `finqa_v10` unusable as a direct
+replacement for `v4`, which remains the presented FinQA configuration. But two things from this run
+are real and load-bearing regardless of the confound: (1) relevance/utilization/completeness RMSE
+degrading substantially at larger, randomly-sampled `n` closely mirrors what TatQA's second wave
+already showed, reinforcing that both "final" scoreboards below reflect a small, favorable slice
+rather than settled corpus-wide performance; and (2) the retrieval-miss-as-invisible-hallucination
+failure mode is newly identified and structural — no judge-prompt fix can address it, since a
+context-grounded judge can only ever evaluate consistency with what retrieval provided.
+
 ---
 
 ## TatQA Track
@@ -255,6 +290,41 @@ from the FinQA track, not a new open question; the one genuinely untested axis f
 hybrid+rerank+MMR retrieval helps this domain — FinQA found no effect) carries a reasonable prior
 toward low expected payoff for the cost of another real run.
 
+### Second Wave — Temperature Pinning + Judge-Prompt Fix (`tatv5_best` → `tatv9`, Diagnostic Only)
+
+Five further runs tested two items `tatv3` carried into "suggested future work": pinning
+`generation_temperature` to `0.0`, and judge-prompt fixes targeting the scaffolding-sentence
+leniency pattern. **None replaced `tatv3` as the adopted config**, but they closed out both
+questions and surfaced a deeper, dataset-level finding.
+
+| Run | n (completed) | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc | What changed |
+|---|---|---|---|---|---|---|
+| `tatv5_best` | 30/30 | 0.225 | 0.241 | 0.386 | NaN (0 hallucinated rows drawn) | temp=0.0 + widened judge-prompt rule + n 15→30 (3 confounded changes at once) |
+| `tatv6` | 56/80 | — | — | — | — | n raised to 80; run incomplete (30% API dropout under retry budget) |
+| `tatv7` | 77/80 | 0.268 | 0.295 | 0.388 | 0.440 (below random) | retry budget fixed (dropout 30%→4%); exposed a judge-prompt regression |
+| `tatv8` | 77/80 | 0.283 | 0.267 | 0.354 | 0.427 | narrowed the forced-`fully_supported` carve-out (no help — root cause mis-diagnosed) |
+| `tatv9` | 78/80 | 0.264 | 0.269 | 0.405 | 0.441 | added a literal-value fact-verification rule to the judge prompt |
+
+**Key finding:** from `tatv7` onward, every run on this fixed `random_seed=42` sample drew the exact
+same 2 `gt_adherence=0` (hallucinated) rows — one about a Supplier A inventory-purchase percentage
+change, one about operating-income growth. Reading RAGBench's own reference response for both
+(zero extra API cost) showed **both references contain real arithmetic/data errors** — one uses the
+wrong year's percentage, the other repeats a year-over-year figure as if it were sequential. `tatv9`'s
+judge-prompt fix worked exactly as designed (confirmed from its own stated reasoning against the
+source document) and correctly judged the Supplier A response as supported — which scored as "wrong"
+only because it was measured against a `gt_adherence=0` label built on a broken reference. No prompt
+engineering could have flipped this correctly, since doing so would require the judge to call a
+verified-correct, source-checked response "unsupported."
+
+**Decision:** stop iterating the judge prompt for this specific pair of rows — confirmed dataset
+noise, not a fixable judge weakness. **`tatv3` (n=15) remains the adopted, presented TatQA
+configuration.** The temperature-pinning and prompt-fix work is retained as diagnostic history: it
+established that `adherence_aucroc` on this exact 80-row sample can never validate judge quality
+(both available positive examples rest on broken ground truth), that RAGBench's own reference
+responses can contain real errors and not just validly differ from a correct one, and that
+relevance/utilization RMSE naturally run higher (~0.26–0.28 vs. `tatv3`'s 0.157/0.160) at n≈80 than
+at n=15 due to sample composition, not regression.
+
 ---
 
 ## Cross-Domain Key Findings
@@ -281,7 +351,23 @@ toward low expected payoff for the cost of another real run.
    computed against RAGBench's own reference response for each question, not this pipeline's
    generated response — occasional generator arithmetic mistakes get correctly flagged by the judge
    but scored against a different, correct reference answer, inflating apparent error without
-   reflecting a retrieval or judge defect.
+   reflecting a retrieval or judge defect. Confirmed more severely than originally framed: RAGBench's
+   own reference responses can themselves contain real arithmetic/data errors (verified directly
+   against primary source documents for TatQA `tatv9`, and suspected on the same signature for
+   `finqa_v10`) — a low raw `adherence_aucroc` at small `n` should never be read as proof of judge or
+   pipeline failure without checking the underlying reference first.
+7. **Both tracks' "final" scoreboards are measured on small, favorable samples, not corpus-wide
+   performance.** Re-testing both domains at larger, randomly-sampled `n` (TatQA `tatv9`, n=78; FinQA
+   `finqa_v10`, n=39) showed relevance/utilization/completeness RMSE substantially worse than the
+   adopted `v4`/`tatv3` numbers in both cases — the same direction and rough magnitude in both
+   domains, which argues this is a real small-sample-optimism effect rather than noise or a
+   domain-specific issue.
+8. **A context-grounded judge cannot detect hallucinations caused by retrieval failure.** Newly
+   identified on FinQA `finqa_v10`: when the retriever fails to surface the needed document and the
+   generator correctly refuses to answer, the judge verifies the refusal is truthful *relative to what
+   it was given* and marks it fully supported — even though RAGBench's ground truth expects a derived
+   answer. This is structurally distinct from the scaffolding-sentence leniency issue and cannot be
+   fixed by judge-prompt engineering, since the judge never sees what the retriever missed.
 
 ## Final Configurations
 
@@ -310,20 +396,51 @@ toward low expected payoff for the cost of another real run.
   examples (1 for FinQA, 2 for TatQA) — a small number of row-level judge disagreements can swing it
   substantially.
 - Ground-truth scores are computed against RAGBench's own reference response, not this pipeline's
-  generated response — some residual RMSE reflects two different responses being compared.
+  generated response — some residual RMSE reflects two different responses being compared. **This is
+  more severe than "differ validly":** for TatQA's `random`-seed-42 draw, direct primary-source
+  verification (`tatv7`-`tatv9`) confirmed RAGBench's own reference responses for both available
+  `gt_adherence=0` rows contain real arithmetic/data errors. A low raw `adherence_aucroc` at small
+  `n` should never be read as proof of judge or pipeline failure without checking the underlying
+  reference response first.
 - The judge's scaffolding-sentence leniency inconsistency is a real, unresolved, cross-domain
-  limitation, not fixable by the configuration changes tested in this project.
+  limitation, not fixable by the configuration changes tested in this project (including a dedicated
+  fact-verification judge-prompt rule tested in TatQA `tatv9`, which improved judge behavior in
+  general but had no effect on the two rows it was aimed at, since their gap was ground-truth-side).
 - For TatQA specifically: hybrid/rerank/MMR retrieval and the embedding model were inherited from
   FinQA's proven config, not independently re-verified on this domain — only top_k and sampling
   strategy were directly tested here.
+- TatQA's `tatv9` checkpoint has plateaued at 78/80 rows across three separate completions (77, 77,
+  78) despite `tatv7`'s retry-budget fix — a small (~2-3 row) residual hard-failure rate distinct
+  from the transient rate-limiting that fix resolved, not yet root-caused.
+- FinQA `v4`'s headline numbers (n=15, `first_n`) and TatQA `tatv3`'s (n=15, `random`) are both
+  measured on small samples; larger-`n` re-tests on both tracks (TatQA `tatv9`, FinQA `finqa_v10`)
+  show meaningfully worse RMSE, so the adopted configs' reported numbers should be read as
+  best-case/favorable-sample results, not corpus-wide guarantees.
+- The judge cannot detect hallucinations caused by retrieval recall failures (a correct-given-its-
+  inputs refusal gets marked fully supported even when the true answer existed in the corpus but
+  wasn't retrieved) — confirmed once on FinQA `finqa_v10`, not yet checked for prevalence.
 
 ## Suggested Future Work
 
 - Port the ground-truth-aligned sentence-keying fix into the production notebook (both domains).
-- Judge-prompt engineering targeted at the scaffolding-sentence leniency inconsistency — the
-  highest-value remaining lever, since it's confirmed to affect both domains.
+- ~~Judge-prompt engineering targeted at the scaffolding-sentence leniency inconsistency~~ — **done,
+  inconclusive on TatQA's current sample:** three consecutive judge-prompt iterations (`tatv7`-`tatv9`)
+  were tested; the final one demonstrably improved judge fact-checking behavior but couldn't move
+  `adherence_aucroc` because both hallucination examples in the tested sample rest on broken RAGBench
+  reference responses, not judge error. Re-testing needs a different sample, not another prompt tweak.
 - For TatQA: verify whether hybrid+rerank+MMR retrieval actually helps this domain, the one
   configuration axis never independently tested here.
 - Chunking strategy (`sentence_window`) as an untested retrieval-side lever for FinQA.
-- Scale sample size beyond n=15 once a final config is locked, for statistically stabler estimates —
-  particularly valuable for TatQA given how few true-hallucination examples n=15 currently surfaces.
+- Scale TatQA sample size well beyond n=80, **with a fresh random seed**, specifically to get
+  hallucination examples that aren't the same two broken-reference rows every seed-42 run keeps
+  drawing — the only remaining way to get a clean read on judge quality for adherence specifically.
+- Root-cause TatQA `tatv9`'s persistent 2/80 hard-failure rows (stable across 3 completions) — inspect
+  their raw API responses directly rather than relying on more retries, which haven't closed the gap.
+- Isolate `finqa_v10`'s four bundled changes: re-run FinQA at `v4`'s original temperature and judge
+  prompt with only `sample_strategy=random`/`n=40` changed, to confirm whether the RMSE/AUCROC drop is
+  sampling-driven (current leading hypothesis, consistent with TatQA's own pattern) rather than a
+  judge-prompt regression.
+- Check how common retrieval-miss-driven refusals are on FinQA at scale (the `finqa_v10` row 34
+  pattern) — if it recurs, it's a case for either raising FinQA's `top_k_final` (never independently
+  tested, unlike TatQA) or explicitly separating refusal responses from the adherence metric, since
+  the judge structurally cannot resolve them either way.

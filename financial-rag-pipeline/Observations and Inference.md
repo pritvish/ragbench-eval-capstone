@@ -40,6 +40,15 @@ stale results under an old name.
 
 ### At a Glance
 
+**Run count, both tracks (as of `tatv10`):**
+
+- **FinQA: 6 iterations** — `v2`, `v3`, `v4` (adopted/final), `v5`, `v6`, `finqa_v10`
+  (8 standard eval runs total, since `v2` and `v5` were each run twice; plus 12 RGB robustness sub-runs)
+- **TatQA: 11 iterations** — `tatv1`, `tatv2`, `tatv3` (adopted/final), `tatv3_recheck`, `tatv4`,
+  `tatv5_best`, `tatv6`, `tatv7`, `tatv8`, `tatv9`, `tatv10`
+  (11 standard eval runs, one per version — `tatv6` incomplete at 56/80; plus 6 RGB robustness sub-runs)
+- **Total: 17 named config iterations, 38 checkpoint run files** across both domains.
+
 **finqa track:**
 
 | Run | Key change from previous | Relevance RMSE | Utilization RMSE | Completeness RMSE | Adherence AUCROC |
@@ -1777,3 +1786,517 @@ response" is not merely a two-valid-answers-can-differ caveat — confirmed here
 RAGBench's own reference responses can themselves contain real arithmetic and data errors, so a low raw
 `adherence_aucroc` at small `n` should never be read as proof of pipeline or judge failure without checking
 the underlying reference response first.
+
+---
+
+### Iteration: tatv9 (checkpoint completed further — 78/80 rows, up from 76/80) — plateau confirmed at higher completion
+
+#### Status
+
+Same `tatv9` config and checkpoint file, resumed and picked up 2 more rows since the entry above (76→78/80;
+2 rows still never complete even after 6 retries — a small residual dropout, not a new run). Verified by
+loading `G:\My Drive\ragbench_v2_run\tatv9\checkpoints\tatqa_a383d556.jsonl` directly (78 lines) and
+recomputing every metric independently with the same `rmse`/`roc_auc_score` formulas as section 11, rather
+than transcribing the notebook's printed summary table — consistent with this file's standing methodology
+correction (see top of file). The recomputed figures match the notebook's own printed output exactly.
+
+#### Exact Config Used
+
+Unchanged from the `tatv9` entry above — same config name, same fingerprint (`a383d556`), no code or
+prompt change. This is the same run reaching a later checkpoint state, not a new iteration.
+
+#### Results
+
+| domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
+|---|---|---|---|---|---|
+| tatqa | 78 | 0.263829 | 0.269132 | 0.404937 | **0.440789** |
+
+| metric | tatv9 (76/80) | tatv9 (78/80) | Δ |
+|---|---|---|---|
+| relevance_rmse | 0.264564 | 0.263829 | −0.0007 (flat) |
+| utilization_rmse | 0.271560 | 0.269132 | −0.0024 (flat) |
+| completeness_rmse | 0.376794 | 0.404937 | +0.028 (worse) |
+| adherence_aucroc | 0.439189 | 0.440789 | +0.0016 (flat) |
+| adherence_mismatches | 11/76 (14.5%) | 11/78 (14.1%) | flat |
+
+`gt_adherence` class balance unchanged: 76 supported / 2 hallucinated — the same two rows as every prior
+entry (index 53, Supplier A %; index 70, operating-income growth), same wrong-direction judge call on both
+(`pred_adherence=1.0` against `gt_adherence=0`), same root cause already established above (broken RAGBench
+reference responses, not a judge defect).
+
+#### Row-Level Detail
+
+Re-extracted all 11 mismatches directly from the 78-row checkpoint: the same 9 `gt=1.0`/`pred=0.0`
+scaffolding-leniency mismatches as the 76-row entry, plus the same 2 `gt=0.0`/`pred=1.0` rows (53, 70). The
+2 newly-completed rows are both `gt_adherence=1.0` and scored correctly by the judge — they add signal to
+relevance/utilization/completeness only, which is why `adherence_aucroc` is flat to the 3rd decimal while
+`completeness_rmse` moved.
+
+#### Observations
+
+1. Completing 2 more rows changed nothing about the central finding: `adherence_aucroc` stays pinned at
+   ~0.44 because the only 2 hallucination examples available in this seed-42 draw rest on verifiably-wrong
+   RAGBench ground truth (already primary-source-verified above), not judge quality. Additional rows
+   landing on the `gt_adherence=1.0` side can't move that number.
+2. `completeness_rmse`'s move (0.377→0.405) is fully attributable to the 2 newly-completed rows' own
+   completeness gap — at n≈77-80 this metric still swings by ~0.03 from 2 rows, i.e. it hasn't stabilized
+   even at over 5x `tatv3`'s sample size.
+3. relevance_rmse/utilization_rmse (~0.26/~0.27) are now confirmed stable across three independent
+   checkpoints at this sample size (`tatv7` 77-row: 0.268/0.295; `tatv8` 77-row: 0.283/0.267; `tatv9`
+   76-and 78-row: 0.265/0.272 and 0.264/0.269) — a real, sample-composition characteristic of the larger,
+   less cherry-picked n≈80 draw, not run-to-run noise, and not directly comparable to `tatv3`'s n=15
+   (0.157/0.160), which reflects a much smaller slice.
+4. Dropout is now down to 2/80 (2.5%) vs. `tatv6`'s 24/80 (30%) and `tatv7`/`tatv8`'s 3/80 — the
+   `max_retries=6`/`request_min_interval_s=6.0` fix from `tatv7` continues to hold. But this exact config
+   has never reached a clean 80/80 across three consecutive completions (77, 77, 78), which points to a
+   small residual (~2-3 row) *hard* failure — e.g. a persistently malformed judge response for those
+   specific rows — distinct from the transient rate-limiting `tatv7` fixed, and not addressed by more
+   retries alone.
+
+#### Inference
+
+A confirmation, not a new finding: every metric moves by noise-level amounts except `completeness_rmse`,
+whose ~0.03 shift is fully explained by the 2 specific new rows. The `tatv7`→`tatv9` conclusion stands at
+higher completion: `adherence_aucroc` on this exact seed-42 draw was never capable of validating or
+invalidating the judge-prompt line of fixes, because both available positive (hallucinated) examples rest
+on broken reference responses — and no amount of further checkpoint completion on *this* sample changes
+that, since the hallucinated-row set is fixed by the sampling seed, not by how many rows finish.
+
+#### Next-Config Decision
+
+**No change.** Reconfirms the standing decision: **`tatv3` (n=15) remains the adopted TatQA
+configuration**; `tatv5_best`→`tatv9` stays diagnostic history, not a replacement. Two forward options
+remain open and untaken (no further Groq budget spent chasing this specific gap since `tatv9`):
+- Scale `n` well beyond 80 with a *different* seed to get hallucination examples not resting on broken
+  references — the only way left to get a clean read on judge quality specifically.
+- Investigate the residual ~2-3/80 hard-failure rate (consistent across `tatv7`, `tatv8`, `tatv9`) as a
+  distinct, smaller issue from the `tatv6` rate-limit dropout already fixed — worth inspecting what those
+  specific rows' API responses actually return before spending more budget on blind resumes.
+
+---
+
+## Revisiting FinQA: Testing the Evolved Judge Prompt + Random Sampling at Scale (`finqa_v10`)
+
+`v4` closed the finqa track at n=15 (`first_n` sampling, default `generation_temperature=0.2`, the
+pre-`tatv7` judge prompt). Since then, the tatqa second wave changed three things never tested on
+finqa: `generation_temperature` pinned to `0.0`, `sample_strategy` switched to `random` (seed 42) at
+much larger `n`, and the judge prompt itself (section 8) evolved through `tatv7`→`tatv9`. `finqa_v10`
+applies all of these to finqa for the first time, bundling **four** changes from `v4` at once —
+**flagged as a real confound, not hidden**, the same discipline applied to `tatv5_best`'s bundled
+changes.
+
+### Iteration: finqa_v10 (random n=40, temp=0.0, evolved judge prompt) — `adherence_aucroc` collapses to 0.375, three distinct causes identified
+
+#### Status
+
+Completed, 39/40 rows. Verified directly against
+`G:\My Drive\ragbench_v2_run\finqa_v10\checkpoints\finqa_b5b941e6.jsonl` (39 lines) — every headline
+figure recomputed independently from the raw checkpoint (same `rmse`/`roc_auc_score` formulas as
+section 11) and matched the notebook's printed summary exactly.
+
+#### Exact Config Used
+
+| Parameter | `v4` (adopted) | `finqa_v10` |
+|---|---|---|
+| `max_samples_per_domain` | 15 | 40 (39 completed) |
+| `sample_strategy` | `first_n` | `random`, seed 42 |
+| `generation_temperature` | 0.2 (default) | **0.0** (pinned) |
+| Judge prompt (section 8) | pre-`tatv7` version | **`tatv9`-evolved version** (fact-verification rule added) |
+| `top_k_retrieve` / `top_k_final` | 20 / 5 | 20 / 5 (unchanged) |
+| `embed_model` / `judge_model` | `bge-large` / `gpt-oss-120b` | unchanged |
+
+**Confound: four variables changed simultaneously relative to `v4`.** No single number below can be
+cleanly attributed to one cause from this run alone.
+
+#### Results
+
+| domain | n | relevance_rmse | utilization_rmse | completeness_rmse | adherence_aucroc |
+|---|---|---|---|---|---|
+| finqa | 39 | 0.162128 | 0.162032 | 0.308706 | **0.375** |
+
+| metric | `v4` (n=15, adopted) | `finqa_v10` (n=39) | Δ |
+|---|---|---|---|
+| relevance_rmse | 0.122 | 0.162 | +33% worse |
+| utilization_rmse | 0.112 | 0.162 | +45% worse |
+| completeness_rmse | 0.186 | 0.309 | +66% worse |
+| adherence_aucroc | 0.786 | 0.375 | −52%, now **below random guessing** |
+
+`gt_adherence` class balance: 36 supported / 3 hallucinated. **All 3 hallucinated rows were missed**
+— `pred_adherence=1.0` on every one (0% recall) — plus 9 further `gt=1.0`/`pred=0.0` mismatches
+(12/39 mismatches total, 31%).
+
+#### Row-Level Detail — three hallucinated rows, three distinct causes
+
+Read directly from `judge_sentence_support_information` for all 3 `gt_adherence=0` rows:
+
+- **Row 7 (London Market share of net reserves), `gt_completeness=1.0`:** the response computes
+  57/367 ("total gross reserves"); the question asks for the portion of *net* reserves (320, stated
+  in the same source sentence). Every individual number cited is real and judge-verified against
+  source text — the response silently uses the wrong base figure for what was asked. The `tatv9`
+  fact-verification rule checks "does this number appear in the cited sentence," not "is this the
+  right quantity for the question" — a premise-selection error invisible to text-matching
+  verification.
+- **Row 34 (2007→2008 rent increase), `pred_relevance=pred_utilization=0.0`:** the response is an
+  outright refusal ("no document mentions rent increase... cannot calculate"). The judge correctly
+  verifies this claim is true of *what was retrieved* — no retrieved sentence mentions rent — and
+  marks every response sentence `fully_supported=True`. But `gt_adherence=0` implies the reference
+  answer does derive a value, meaning the needed fact exists in the corpus but fell outside
+  `top_k_final=5` for this question. This is a **retrieval-recall miss disguised as a
+  hallucination-detection failure**: a judge grounded only in retrieved context is structurally
+  unable to flag "the retriever failed to surface the answer," independent of prompt quality.
+- **Row 38 (nuclear realized price as % of net revenue decrease):** the response computes
+  (−194)/(−191)×100 = 101.57%; the judge verifies both source figures ($2045M/$1854M and −$194M, both
+  in doc 1a) and confirms the arithmetic is correct. This matches the signature already documented for
+  tatqa `tatv9` (rows 53/70): a judge-verified-correct response scored against `gt_adherence=0` —
+  most likely because RAGBench's own reference computed this differently (and, per the tatqa
+  precedent, possibly incorrectly). Not independently re-verified against the raw RAGBench reference
+  text here, unlike the tatqa deep-dive, but close enough to flag rather than dismiss.
+
+#### Observations
+
+1. **0% hallucination recall (0/3) is a real, severe number, but not proof of a single failure** — the
+   3 misses split three ways: a genuine premise-selection blind spot in the fact-verification rule
+   (row 7, arguably fixable), a retrieval-recall failure the judge cannot see by construction (row 34,
+   not a judge problem at all), and a suspected broken-reference case matching the tatqa `tatv9`
+   pattern (row 38, likely not fixable via judge or pipeline changes).
+2. **The retrieval-miss-as-invisible-hallucination pattern (row 34) is new** — not previously
+   catalogued in either track. It's structural: any judge grounded only in retrieved context will
+   rubber-stamp a truthful-given-its-inputs refusal, even when the true cause is a retrieval failure.
+   Distinct from the scaffolding-sentence leniency issue, which is about tone/genericity, not
+   retrieval recall.
+3. **relevance/utilization/completeness RMSE are all substantially worse than `v4`** (+33% / +45% /
+   +66%) — this closely mirrors TatQA's move from `tatv3` (n=15) to the n≈80 second wave
+   (relevance/utilization roughly doubled there too). The pattern now holds in **both domains**:
+   small, `first_n` or small-random samples produce meaningfully more optimistic RMSE than larger
+   random samples. Both "final" scoreboards (`v4`, `tatv3`) are best read as encouraging results on a
+   favorable, undersized slice, not settled corpus-wide performance.
+4. **Four-variable confound means the specific 0.786→0.375 delta can't be attributed to one change.**
+   Given tatqa's own second wave already showed the evolved judge prompt alone doesn't explain its
+   AUCROC plateau (broken ground truth did), and finding 3 above plausibly explains the RMSE moves via
+   sampling alone, the most defensible reading is that sampling composition (small favorable slice →
+   larger, harder, unfiltered one) dominates this collapse — but that is inference, not proof, without
+   an isolating re-run.
+
+#### Inference
+
+The same class of finding as tatqa's second wave, arriving from a different angle:
+`adherence_aucroc` measured at small, favorable-sample `n` does not reliably predict performance at
+scale, and low-`n` "final" configs (`v4`, `tatv3`) should be read as encouraging early signals, not
+settled performance numbers. This run also surfaces a genuinely new, structurally distinct failure
+mode — retrieval-miss-as-invisible-hallucination — that no amount of judge-prompt tuning can fix,
+since the judge only ever sees what retrieval handed it.
+
+#### Next-Config Decision
+
+**Do not adopt `finqa_v10` over `v4`** — the four-variable confound makes it unusable as a direct
+comparison, and `v4` remains the presented FinQA configuration. Two isolating follow-ups, in priority
+order:
+1. **Re-run at `v4`'s exact settings except `sample_strategy=random`/`max_samples_per_domain=40`**
+   (temperature and judge prompt held at `v4`'s original values) — isolates whether the RMSE/AUCROC
+   drop is sampling-driven (this project's leading hypothesis) or judge-prompt-driven.
+2. **Investigate row 34's class specifically (retrieval-miss-driven refusals) across a larger sample**
+   — if this pattern recurs, it argues for either raising `top_k_final` for FinQA (previously untested
+   as a lever, unlike TatQA, where it was directly tested and proven) or explicitly flagging refusal
+   responses for separate handling, since the judge cannot resolve them by design.
+
+---
+
+## Root-Cause Finding: `sample_seed` Does Not Actually Reproduce a Sample (`tatv3_recheck`)
+
+### Iteration: tatv3_recheck (same seed=42, n=15, domain=tatqa as `tatv3`) — drew a completely different 15 questions
+
+#### Status
+
+Completed, 15/15 rows. Verified directly against
+`G:\My Drive\ragbench_v2_run\tatv3_recheck\checkpoints\tatqa_06e0dd5d.jsonl`, compared row-by-row
+against the original `tatv3` checkpoint
+(`G:\My Drive\ragbench_v2_run\tatv3\checkpoints\tatqa_75501464.jsonl`).
+
+#### Exact Config Used
+
+Nominally identical sampling parameters to `tatv3`: `domains=("tatqa",)`, `max_samples_per_domain=15`,
+`sample_strategy="random"`, `sample_seed=42`. (`generation_temperature=0.0` differs from `tatv3`'s
+default 0.2 — irrelevant to *which* rows get sampled, only to what the generator writes for them.)
+
+#### Results
+
+| domain | n | relevance_rmse | utilization_rmse | completeness_rmse | n_hallucinated | n_supported | adherence_aucroc | adherence_mismatches |
+|---|---|---|---|---|---|---|---|---|
+| tatqa | 15 | 0.186158 | 0.115479 | 0.298752 | 0 | 15 | NaN (0 hallucinated rows drawn) | 2 |
+
+#### The actual finding: this was never a reproducibility check
+
+Comparing the 15 questions in `tatv3_recheck` against `tatv3`'s original 15 (both `seed=42`, both
+`n=15`, both `domain="tatqa"`) shows **zero overlap** — every single question differs:
+
+| # | `tatv3` (original, 12 Jul) | `tatv3_recheck` (7 Aug) |
+|---|---|---|
+| 0 | "What is the percentage change in capitalized interest..." | "How much are the total compensations for Richard S. Hill..." |
+| 3 | "Which assets had non-material adjusted carrying values?" (`gt_adherence=0`) | "What is the increase / (decrease) in 28 nanometers..." |
+| 5 | "What is the average age of the company's Vice Presidents?" (`gt_adherence=0`) | "What was the percentage change in Accruals..." |
+| ... | (all 15 differ) | (all 15 differ) |
+
+`select_eval_rows` (section 10) implements sampling as
+`random.Random(cfg.sample_seed).shuffle(rows); rows[:n]`. `random.Random(42)` is deterministic —
+given the *same input list order*, this always produces the same permutation. The only way two runs
+with identical `seed`/`n`/`domain` draw disjoint samples is if the **input `rows` list itself had a
+different order** at shuffle time between the two runs. Two candidate causes, not yet distinguished:
+
+1. `select_eval_rows`'s implementation (or whatever preceded it) changed between `tatv3`'s original run
+   (12 Jul, per the `tatv3/` folder timestamp) and now (7 Aug) — very plausible given how much this
+   notebook has been edited in that window (the `tatv5_best`→`tatv9`→`finqa_v10` sequence alone
+   rewrote section 8's judge prompt three times and added `judge_sentence_support_information`
+   logging to section 10, the same cell `select_eval_rows` lives next to).
+2. `load_dataset("galileo-ai/ragbench", "tatqa", split="test")`'s row order isn't guaranteed stable
+   across HF Hub/`datasets`-library cache states (re-downloads, cache eviction, library version
+   changes) — if the *upstream* row order shifted, a byte-identical `shuffle(42)` call still yields a
+   different final sample.
+
+Both are consistent with the same underlying gap: **`sample_seed` alone does not pin a sample.**
+Nothing in this pipeline captures or persists *which specific question IDs* were drawn for a given
+named config — only the seed integer, which is necessary but not sufficient for reproducibility
+across time.
+
+#### Observations
+
+1. **This invalidates "same seed" as a reproducibility guarantee for any comparison spanning a code
+   change** — which is most of this project's history. Within a tight cluster of runs on unchanged
+   code (`tatv7`→`tatv8`→`tatv9`, all within the same session/day range) the shared seed did keep
+   drawing the same 2 hallucination rows, consistent with each other — so the mechanism isn't broken
+   in general, only across the kind of notebook edits that happened between `tatv3` (12 Jul) and
+   `tatv3_recheck` (7 Aug).
+2. **This is now the 4th independent tatqa sample to draw zero `gt_adherence=0` rows** (`tatv1`,
+   `tatv2` — both `first_n` — `tatv5_best` n=30, and now `tatv3_recheck` n=15) — further evidence that
+   tatqa's true hallucination rate (~7-13%, per the second-wave entries) makes `adherence_aucroc`
+   structurally fragile at n≤30 regardless of sampling strategy, independent of today's reproducibility
+   finding.
+3. **The 2 mismatches found are a mixed bag, not a clean repeat of the scaffolding pattern:** row 6
+   ("diluted net income per share") is the familiar pattern — the judge demands a near-literal source
+   quote for a correctly-paraphrased formula. Row 13 ("valuation allowance for deferred tax assets") is
+   different: the judge's objection is that the response falsely claims the documents lack a figure
+   that document `0b` actually contains, and pads the final answer with several unrelated dollar
+   figures beyond what was asked — plausibly a genuine generator imprecision, not judge over-strictness,
+   despite `gt_adherence=1.0`. Worth noting as a caution against assuming every gt=1/pred=0 mismatch is
+   automatically "the judge being too strict" without reading it.
+4. **relevance/utilization/completeness RMSE moved in mixed directions vs. `tatv3`** (relevance worse:
+   0.186 vs 0.157; utilization better: 0.115 vs 0.160; completeness better: 0.299 vs 0.397) — exactly
+   what's expected from two disjoint, unrelated 15-question samples, not evidence of anything about the
+   config itself. These numbers say nothing about whether `tatv3`'s config is good or bad; they're
+   incomparable, full stop.
+5. **Secondary finding, section 9.1's free formula-validation cell:** re-run alongside this, comparing
+   RAGBench's own stored TRACe scores to values recomputed directly from RAGBench's own annotation
+   fields (no LLM involved) across all rows in whatever `RAW_ROWS` held at execution time. Mean absolute
+   difference was small across the board (relevance 0.013, utilization 0.006, completeness 0.007,
+   adherence exact-match 99.9%) — the formula implementation itself remains validated. But
+   `relevance`'s **max** abs diff was 8.0 — a single-row outlier far outside `relevance`'s valid [0,1]
+   range on the *dataset*-stored side (the recomputed side is mathematically bounded to [0,1] by
+   construction, so the anomaly is in RAGBench's own stored `relevance_score` for that one row, not in
+   this pipeline's formula). Low priority (doesn't affect any reported RMSE, since actual pipeline runs
+   regress against per-row ground truth as stored, not this validation path) but worth a five-minute
+   look to identify the offending row id. Separately, the printed table's `id` column showed
+   `finqa_test_*` rows while `ACTIVE_CONFIG_NAME="tatv3_recheck"` (tatqa-only) was active — `RAW_ROWS`
+   still held a prior config's finqa data at the moment this cell executed, i.e. **stale global state
+   from running notebook cells out of order**, not a data bug. A reminder that any cell reading
+   `RAW_ROWS`/`CONFIG` globals needs the Ingestion cells re-run after switching `ACTIVE_CONFIG_NAME`,
+   or its output describes the wrong config.
+
+#### Inference
+
+The original goal of `tatv3_recheck` — checking whether `tatv3`'s adopted numbers are stable/reproducible
+— was never actually tested, because the "recheck" silently became a fifth independent random draw
+instead of a repeat of the same one. This reframes a meaningful slice of this project's history: any
+comparison between two named configs that weren't run back-to-back on the same notebook code should be
+treated as **comparing two different samples**, not as an isolated single-variable test, unless the
+actual sampled question IDs were captured and verified to match (as was done here, after the fact, by
+diffing checkpoints directly — which is what caught this).
+
+#### Next-Config Decision
+
+**Priority fix, before any further metric-chasing runs:** persist the actual sampled question list
+(e.g., write `[row["id"] for row in eval_rows]` to a small JSON file per config at the top of
+`run_domain_evaluation`) so any future "recheck" loads that exact list instead of re-deriving it from
+`seed`. This is now the single highest-leverage change available: without it, every future
+reproducibility check is at risk of silently repeating today's failure mode, and every historical
+comparison between configs separated by more than a few hours of unedited code should be treated as
+provisional. This is a code-reliability fix, not a metric-tuning one — it doesn't require any further
+Groq budget and directly addresses why recent runs have felt like they're "not converging on
+anything": several of them were never comparable to begin with.
+
+**Status update — implemented (code only, not yet run):** `Config` gained a new field,
+`sample_source_config: str | None = None`. `select_eval_rows` (section 10) now: (1) writes
+`<checkpoint_dir>/<domain>_sample_ids.json` the first time a named config draws its sample, and
+reloads from that file on every later run of the same config, instead of re-deriving from
+`sample_seed` each time; (2) if `sample_source_config` is set to another config's name, loads *that*
+config's manifest instead, for deliberate cross-config isolation reruns (e.g. a future
+`tatv3_recheck2` could set `sample_source_config="tatv3"` to genuinely repeat `tatv3`'s 15
+questions). The core selection/reuse/error-path logic was verified with an in-memory simulation
+(same-config reuse survives simulated upstream row-order drift; cross-config reuse via
+`sample_source_config` returns the identical sample; both error paths — missing source manifest, a
+previously-sampled id no longer present — raise clearly). The `mkdir`/`write_text`/`read_text` calls
+themselves could not be dry-run end-to-end in the local editing environment (a sandbox restriction
+unrelated to this logic), but use the same pattern already proven across every checkpoint file this
+project has produced (`ensure_dirs`, `append_checkpoint`). **This does not retroactively fix any
+past config** (`tatv1`-`tatv9`, `finqa_v10`, `tatv3_recheck` all ran before this existed) — it only
+pins samples for configs run from this point forward. Needs a real Colab run to confirm end-to-end
+before being treated as fully verified.
+
+---
+
+## Full Checkpoint Audit (Every `.jsonl` on Drive, Both Domains) — Cross-Referenced Against `Task-2 Model Implementation on RAGBench.pdf`
+
+Every checkpoint file under `G:\My Drive\ragbench_v2_run\*\checkpoints\` was loaded directly and every
+metric recomputed independently (not read from prior notebook printouts), against the assignment brief
+(`Task-2 Model Implementation on RAGBench.pdf`). Two things came out of this pass that hadn't been
+written up anywhere before now.
+
+### Task-compliance check (against the PDF brief)
+
+| Requirement (from the brief) | Status | Evidence |
+|---|---|---|
+| Retriever built over **all** documents in the domain's test split, not just per-question candidates | **Met** | `build_corpus` (section 5) hash-dedupes `row["documents"]` across *every* row in `RAW_ROWS[domain]` before indexing — confirmed by reading the code directly, not assumed. |
+| Judge LLM output schema matches RAGBench's own field names (`relevance_explanation`, `all_relevant_sentence_keys`, `overall_supported_explanation`, `overall_supported`, `sentence_support_information`, `all_utilized_sentence_keys`) | **Met, exactly** | `JudgeAnnotation`/`SentenceSupportInfo` Pydantic models (section 8) use these exact field names; `JUDGE_PROMPT_TEMPLATE` is labeled "RAGBench's own annotation prompt (arXiv:2407.11005, Appendix), verbatim" in its own comment. |
+| TRACe formulas (Context Relevance, Context Utilization, Completeness, Adherence) match the paper | **Met** | `compute_trace_metrics` (section 9) implements exactly relevance=\|relevant∩valid\|/\|valid\|, utilization=\|utilized∩valid\|/\|valid\|, completeness=\|relevant∩utilized\|/\|relevant\| (1.0 if vacuous), adherence=all sentences `fully_supported`. Independently re-validated against RAGBench's own stored scores in section 9.1 (mean abs diff ≤0.013 across all metrics, 99.9% adherence exact-match). |
+| RMSE/AUCROC vs. dataset ground truth | **Met** | `sklearn.metrics.mean_squared_error`/`roc_auc_score`, section 11. |
+| Open-source/non-proprietary models only, via Groq (or Ollama) | **Met** | `llama-3.3-70b-versatile` (Meta, open-weight), `openai/gpt-oss-120b` (OpenAI's Apache-2.0 **open-weight** release — not the proprietary GPT API — served via Groq), `BAAI/bge-large-en-v1.5`, `cross-encoder/ms-marco-MiniLM-L-6-v2` — all open weights, no proprietary/subscription API called anywhere in the pipeline. |
+| "Best Practices in RAG" techniques incorporated | **Partially, and documented as tested, not assumed** | Hybrid dense+BM25 with RRF fusion, MMR diversification, cross-encoder reranking are all implemented and were A/B tested (found to make no measurable difference vs. plain dense retrieval in this project — a *tested* negative result, not an omission). Chunking is implemented but unused (`chunking_strategy="none"`) since both domains' documents are short enough to pass through whole. Query rewriting/expansion, HyDE, and re-ranking-model alternatives were never tried — genuine open lever, not yet explored either domain. |
+| **"Do not rely on LLM-generated code for evaluation metrics or other critical components — develop and validate independently"** | **⚠ Needs your attention, not mine to certify** | `compute_trace_metrics`, `rmse`, and the `roc_auc_score` usage are the graded-critical pieces — I have *read and cross-checked* them against the RAGBench paper's formulas (section 9.1's self-validation cell agrees with the dataset's own scores to ~0.01), but per the brief you should personally confirm you wrote/understand every line of that cell independently of any AI assistance, since that's what's being assessed. Everything I've *edited* this session (the `sample_source_config` reproducibility fix) is pipeline infrastructure, not a metrics/scoring cell — worth keeping that distinction clear if asked about it. |
+
+### Full metrics table, every tatqa and finqa checkpoint on disk
+
+**tatqa** (chronological):
+
+| Config | n | relevance_rmse | utilization_rmse | completeness_rmse | n_halluc/n_sup | adherence_aucroc | judge prompt era |
+|---|---|---|---|---|---|---|---|
+| `tatv1` | 15 | 0.171 | 0.174 | 0.202 | 0/15 | NaN | original |
+| `tatv2` | 15 | 0.135 | 0.163 | 0.280 | 0/15 | NaN | original |
+| `tatv3` (adopted) | 15 | 0.157 | 0.160 | 0.397 | 2/13 | **0.558** | original |
+| `tatv4` | 40 | 0.205 | 0.164 | 0.389 | 3/37 | **0.617** | original |
+| `tatv3_recheck` | 15 | 0.186 | 0.115 | 0.299 | 0/15 | NaN | *modified* (different sample than `tatv3`, see above) |
+| `tatv5_best` | 30 | 0.225 | 0.241 | 0.386 | 0/30 | NaN | *modified* (+scaffolding forced-true) |
+| `tatv6` | 56 (of 80, incomplete) | 0.238 | 0.288 | 0.332 | 1/55 | 0.427 | *modified* |
+| `tatv7` | 77 | 0.268 | 0.295 | 0.388 | 2/75 | 0.440 | *modified* (narrowed carve-out) |
+| `tatv8` | 77 | 0.283 | 0.267 | 0.354 | 2/75 | 0.427 | *modified* |
+| `tatv9` | 78 | 0.264 | 0.269 | 0.405 | 2/76 | 0.441 | *modified* (+fact-verification) |
+| `tatv10` | 77 | 0.264 | 0.261 | 0.318 | 2/75 | **0.577** | *reverted to original* |
+
+**finqa** (chronological):
+
+| Config | n | relevance_rmse | utilization_rmse | completeness_rmse | n_halluc/n_sup | adherence_aucroc |
+|---|---|---|---|---|---|---|
+| `v2` (self-judged baseline) | 15 | 0.296 | 0.347 | 0.444 | 1/14 | 0.429 |
+| `v3` | 15 | 0.098 | 0.078 | 0.248 | 1/14 | 0.714 |
+| `v4` (adopted) | 15 | 0.122 | 0.112 | 0.186 | 1/14 | **0.786** |
+| `v5` (run A, n=20) | 20 | 0.107 | 0.060 | 0.366 | 2/18 | 0.167 |
+| `v5` (run B, n=33) | 33 | 0.089 | 0.068 | 0.388 | 4/29 | 0.496 |
+| `v6` | 10 (incomplete) | 0.100 | 0.107 | 0.158 | 0/10 | NaN |
+| `finqa_v10` | 39 | 0.162 | 0.162 | 0.309 | 3/36 | 0.375 |
+
+`v5` and `v6` were previously **not written up anywhere** in this file or in `Final Results Summary.md`
+— they exist only as raw checkpoints. Same finding as tatqa's second wave, a fourth time over: large-n
+`v5`/`v6` runs score dramatically worse on `adherence_aucroc` (0.167–0.496) than the adopted `v4`
+(0.786) — consistent with the small-sample-optimism + broken-ground-truth pattern already established,
+not re-litigated in full detail here to avoid duplicating the `finqa_v10` writeup above, which covers
+the same territory at a comparable n.
+
+Also present on disk but out of scope for RMSE/AUCROC (different schema, a RAGBench **robustness**
+testbed, not the TRACe eval): `rgb_noise_*`/`rgb_negrej_*` files under `tatv4/` and `v5/`/`v6/` — the
+tatqa half is already written up above ("RGB robustness testbed"); the finqa `v5`/`v6` noise/negrej
+checkpoints are incomplete (6–15 of 15 rows each) and not yet analyzed in this file.
+
+### The one pattern in this table that matters most for "why isn't tatqa improving"
+
+Look at the **judge prompt era** column. Every tatqa run using the *original*, unmodified RAGBench
+prompt (`tatv1`-`tatv4`) that has a computable AUCROC scores **0.558–0.617**. Every run using the
+*modified* prompt (`tatv5_best` onward — first the scaffolding forced-true rule, then narrowed, then
+the fact-verification rule added) scores **0.427–0.441** — a full, consistent band lower, across five
+separate runs and three different prompt-editing attempts, none of which closed the gap back to
+`tatv4`'s level.
+
+**This has never been isolated.** `tatv4`→`tatv5_best` also changed `generation_temperature` (0.2→0.0,
+pinned) and jumped `n` (40→30, then up to 80) at the exact same boundary as the prompt change — three
+variables moved together, and the existing `tatv4` writeup (above) already correctly attributes some of
+this gap to temperature-driven generation noise (confirmed: 14/15 identical-input responses came back
+reworded between `tatv3` and `tatv4` at temp=0.2). But that explanation was reasoned about *before* the
+prompt was ever modified — it was never re-examined against the specific, later finding that every
+*post*-modification run independently clusters in the same lower band regardless of further prompt
+edits (`tatv6` through `tatv9` all land 0.427–0.441 despite two different prompt-fix attempts between
+them). Sample size alone doesn't obviously explain it either — `tatv4` (n=40) and `tatv6` (n=56) are
+comparable sizes with very different scores. The prompt-modification boundary is the strongest
+remaining unexplained variable, and no run in this project's entire history isolates it.
+
+**Update: isolated by `tatv10` below.** Reverting the prompt (holding everything else identical to
+`tatv9`) recovered `adherence_aucroc` to 0.577 — back inside this band. See the `tatv10` entry for the
+full result and an important caveat: the recovery came with a large new false-positive cost, not a clean
+win.
+
+### Iteration: tatv10 (reverted judge prompt) — AUCROC recovers, but at the cost of a new false-positive spike
+
+**Status: completed, 77/80 rows** (same 3-row dropout pattern as `tatv7`/`tatv8`). Checkpoint:
+`G:\My Drive\ragbench_v2_run\tatv10\checkpoints\tatqa_c99ece57.jsonl`. Config identical to `tatv9`
+(n=80, `temperature=0.0` pinned, `top_k` 25/8, `sample_seed=42`); the only change was reverting
+`JUDGE_PROMPT_TEMPLATE` (section 8) to its pre-`tatv5_best`, RAGBench-verbatim form — removing the
+scaffolding forced-true rule, the `numerical_reasoning` carve-out, and the fact-verification rule added
+across `tatv5_best`→`tatv9`.
+
+**Result:**
+
+| metric | tatv9 (78/80) | tatv10 (77/80) | change |
+|---|---|---|---|
+| relevance_rmse | 0.264 | 0.264 | flat |
+| utilization_rmse | 0.269 | 0.261 | flat |
+| completeness_rmse | 0.405 | 0.318 | −22% |
+| n_hallucinated / n_supported | 2/76 | 2/75 | same class balance |
+| adherence_aucroc | 0.441 | **0.577** | **+31%, recovers toward `tatv3`/`tatv4`'s 0.558–0.617 band** |
+| adherence_mismatches | 11/76 (14%) | **27/77 (35%)** | **+145%, worst mismatch rate of any tatqa run in this project** |
+
+**Confirm/falsify verdict: confirmed, with a caveat the confirm criteria didn't anticipate.**
+`adherence_aucroc` recovered to 0.577 — inside the original-prompt band (`tatv3` 0.558, `tatv4` 0.617),
+clearly out of the modified-prompt band (`tatv6`-`tatv9`, 0.427–0.441). Nine iterations of *adding*
+rules to the judge prompt never closed this gap; the first iteration to *remove* them did, on the first
+try. The judge-prompt-modification boundary first flagged as an unexplained pattern two entries above is
+now isolated as a real, dominant cause of the AUCROC band-split — not temperature or sample composition,
+both of which were held constant here versus `tatv9`.
+
+**But the mechanism is not "the original prompt judges better" — read the row-level detail:**
+- Of the same two seed-42 gt-hallucinated rows this project has tracked since `tatv7` (the Supplier A
+  inventory-purchase-percentage question and the December-2018 operating-income-growth question), `tatv10`
+  catches **one** (`pred_adherence=0.0` on operating-income-growth, correctly) where `tatv7`/`tatv8`/`tatv9`
+  caught **zero**. The Supplier A row is still missed (`pred_adherence=1.0`) — consistent with this
+  project's existing finding that it rests on a broken RAGBench reference, not a judge defect.
+- That one extra true positive is the entire reason AUCROC moved — with only 2 positive examples,
+  AUCROC is coarse enough that catching 1-of-2 instead of 0-of-2 alone explains most of the jump.
+- Of the 27 mismatches, **26 are false positives**: genuinely-supported answers the judge now scores
+  `pred_adherence=0.0`. Sample rows: *"What does Cash and Cash Equivalents include?"*, *"What was the
+  valuation allowance for certain deferred tax assets in 2019?"*, *"What information does note 3
+  provide?"* — short, direct, source-grounded answers, exactly the kind of "procedural/scaffolding"
+  sentence the `tatv5_best` rule was originally added to stop the judge from wrongly penalizing. Removing
+  that rule didn't just remove leniency on the two real hallucinations — it reintroduced strictness
+  against 26 correct answers that have nothing to do with hallucination.
+
+**Key findings:**
+1. **The judge-prompt-modification boundary is now a confirmed, not just suspected, cause of the
+   `tatv5_best`→`tatv9` AUCROC band-drop** — the first clean isolation of this variable in ten
+   iterations.
+2. **AUCROC and raw agreement (mismatches) moved in opposite directions for the first time in this
+   project's history.** Every prior run had them roughly track together; here, AUCROC improved 31% while
+   mismatches worsened 145%. This is only possible because AUCROC is a ranking statistic over 2 positive
+   examples, not an accuracy measure over all 77 — a concrete illustration of the fragility this project
+   has flagged since `tatv1`/`tatv2`, now shown to bite in the opposite direction (rewarding a config that
+   is *less* accurate overall).
+3. **Neither prompt version is unambiguously better** — the modified prompt (`tatv6`-`tatv9`) was too
+   lenient (missed both real hallucinations, low mismatches elsewhere); the original prompt (`tatv10`) is
+   too strict (catches one hallucination, but at 26 false-positive costs). The true fix is narrower than
+   either extreme: keep the scaffolding leniency for genuinely non-factual statements, without extending
+   it to `numerical_reasoning`-tagged or quantitative content — closer to `tatv8`'s intent, but `tatv8`'s
+   specific implementation of that carve-out is already proven (in the `tatv8` entry above) not to have
+   engaged on the rows that mattered.
+
+**Decision: not adopted.** `tatv3` (n=15) remains the adopted TatQA configuration — `tatv10`, like the
+rest of the `tatv5_best`-onward second wave, is diagnostic history. It closes the "does the prompt
+modification explain the AUCROC gap" question (yes) but opens a new, better-specified one: a prompt rule
+that protects only *non-factual* scaffolding sentences without either (a) rubber-stamping
+`numerical_reasoning` content or (b) penalizing short, correctly-grounded factual answers. That rule has
+not yet been written or tested — it is the concrete next step, not another blanket revert or blanket
+addition.
+
+**Cost incurred:** one full n=80 run (77/80 completed), Groq budget comparable to `tatv7`/`tatv8`/`tatv9`.
